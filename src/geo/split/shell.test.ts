@@ -4,6 +4,7 @@ import { CsgScope, fromManifold, initCSG, toManifold } from 'maker-kit/csg/manif
 import { castRays, reachOf } from '../release';
 import type { Axis } from '../release';
 import { shellHeights, shellMesh, turnForPrint } from './shell';
+import { footedBody } from '../testing';
 
 let csg: CsgApi;
 beforeAll(async () => {
@@ -36,6 +37,31 @@ describe('shellHeights', () => {
     expect(nearest).toBeGreaterThan(wall - 0.05);
     // and not much more over the top of the half
     expect(heights[rays.nodeAt(0, 0)]).toBeLessThan(r + wall + 1);
+  });
+
+  it('in a band, the piece outside it lifts no back: the land under a bottom’s plane, the same back over it', () => {
+    const wall = 3;
+    const lo = 10;
+    const rays = castRays(footedBody(csg), 0, 0.5);
+    const whole = shellHeights(rays, reachOf(rays, 0, 1), wall);
+    const banded = shellHeights(rays, reachOf(rays, 0, 1, { lo, hi: Infinity }), wall);
+    // the ball the back is dilated by: a node lifts the back this far round it
+    const ball = wall + rays.cell * Math.SQRT2 + rays.cell;
+    let lifted = 0;
+    const under: number[] = [];
+    const over: number[] = [];
+    for (let node = 0; node < banded.length; node++) {
+      // x-rays: the nodes go along y, then z
+      const z = rays.o1 + (node % rays.n1) * rays.cell;
+      if (z < lo - ball) {
+        if (banded[node] !== 2 * wall) under.push(node);
+        if (whole[node] > 20) lifted++;
+      } else if (z > lo + ball && banded[node] !== whole[node]) over.push(node);
+    }
+    expect(under).toEqual([]);
+    expect(over).toEqual([]);
+    // the body under the plane did lift the back without the band
+    expect(lifted).toBeGreaterThan(100);
   });
 });
 

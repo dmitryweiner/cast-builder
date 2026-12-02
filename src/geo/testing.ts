@@ -62,6 +62,38 @@ export function analyticSource(
 }
 
 /**
+ * A cylinder 30 mm in radius, 60 mm high, standing on a foot ring: a recess
+ * 20 mm in radius and 5 mm deep under it. Placed: the axis is z, the bottom
+ * on z = 0. Split upright, the recess holds the sides; a bottom part takes it.
+ */
+export function footedBody(csg: CsgApi): IndexedMesh {
+  const scope = new CsgScope();
+  try {
+    const body = scope.keep(csg.Manifold.cylinder(60, 30, 30, 192));
+    const recess = scope.keep(scope.keep(csg.Manifold.cylinder(6, 20, 20, 192)).translate([0, 0, -1]));
+    return fromManifold(scope.keep(body.subtract(recess)));
+  } finally {
+    scope.dispose();
+  }
+}
+
+/**
+ * A ball 30 mm in radius on z = 0 with a dimple in its top, as an apple's:
+ * a ball 10 mm in radius about z = 62 taken out — from z = 52 up to its rim at
+ * z = 58.5. Split upright, the dimple holds the sides; a top part takes it.
+ */
+export function dimpledBall(csg: CsgApi): IndexedMesh {
+  const scope = new CsgScope();
+  try {
+    const ball = scope.keep(csg.Manifold.sphere(30, 192).translate([0, 0, 30]));
+    const dimple = scope.keep(csg.Manifold.sphere(10, 96).translate([0, 0, 62]));
+    return fromManifold(scope.keep(ball.subtract(dimple)));
+  } finally {
+    scope.dispose();
+  }
+}
+
+/**
  * A hollow vase from CSG: a tube `outer` / `inner` mm in radius on a floor
  * 3 mm thick, its rim waving `wave` mm about `height` with `lobes` crests
  * round the axis — a printable piece open at the top, as MathSculpt's are.

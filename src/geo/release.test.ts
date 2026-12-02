@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CsgApi } from 'maker-kit/csg/manifold';
 import { CsgScope, fromManifold, initCSG } from 'maker-kit/csg/manifold';
 import { castRays, releaseDepth, reachOf } from './release';
-import { fixture } from './testing';
+import { dimpledBall, fixture, footedBody } from './testing';
 
 let csg: CsgApi;
 beforeAll(async () => {
@@ -88,6 +88,40 @@ describe('releaseDepth', () => {
   });
 });
 
+describe('releaseDepth in a band: a side part between a bottom and a top', () => {
+  it('a recess under the foot holds the upright halves; over the bottom’s plane they release, the bottom comes off down', () => {
+    const body = footedBody(csg);
+    for (const axis of [0, 1] as const) {
+      const rays = castRays(body, axis, 0.5);
+      for (const side of [-1, 1] as const) {
+        // the mold in the recess has the foot ring further along the pull; the roof 5 mm over it
+        const whole = releaseDepth(rays, { plane: 0, side });
+        expect(whole.depthMm, `${axis} ${side}`).toBeGreaterThan(4);
+        expect(whole.depthMm, `${axis} ${side}`).toBeLessThan(5.5);
+        expect(whole.at?.[2]).toBeLessThan(5);
+        expect(releaseDepth(rays, { plane: 0, side, band: { lo: 6, hi: Infinity } }).depthMm, `${axis} ${side}`).toBe(0);
+      }
+    }
+    expect(releaseDepth(castRays(body, 2, 0.5), { plane: 6, side: -1 }).depthMm).toBe(0);
+  });
+
+  it('a dimple in the top holds the upright halves; under the top’s plane they release, the top comes off up', () => {
+    const ball = dimpledBall(csg);
+    const rays = castRays(ball, 0, 0.5);
+    for (const side of [-1, 1] as const) {
+      expect(releaseDepth(rays, { plane: 0, side }).depthMm, `${side}`).toBeGreaterThan(3);
+      expect(releaseDepth(rays, { plane: 0, side }).at?.[2]).toBeGreaterThan(52);
+      expect(releaseDepth(rays, { plane: 0, side, band: { lo: -Infinity, hi: 50 } }).depthMm, `${side}`).toBe(0);
+    }
+    expect(releaseDepth(castRays(ball, 2, 0.5), { plane: 50, side: 1 }).depthMm).toBe(0);
+  });
+
+  it('a band is across the rays: rays along z have none', () => {
+    const rays = castRays(sphere(20), 2, 1);
+    expect(() => releaseDepth(rays, { plane: 0, side: 1, band: { lo: 0, hi: 10 } })).toThrow('a band runs across the rays');
+  });
+});
+
 describe('reachOf', () => {
   it('is how far the half reaches from the plane at every node', () => {
     const rays = castRays(sphere(20), 0, 0.5);
@@ -96,5 +130,20 @@ describe('reachOf', () => {
     expect(reach[centre]).toBeCloseTo(20, 1);
     expect(reach[rays.nodeAt(12, 0)]).toBeCloseTo(16, 0);
     expect(Number.isNaN(reach[rays.nodeAt(21, 0)])).toBe(true);
+  });
+
+  it('in a band, nothing outside it: the rays there are another part’s', () => {
+    for (const axis of [0, 1] as const) {
+      const rays = castRays(sphere(20), axis, 0.5);
+      const whole = reachOf(rays, 0, 1);
+      const band = reachOf(rays, 0, 1, { lo: -5, hi: 10 });
+      // the node across the rays at (u, z): for x-rays (y, z), for y-rays (z, x)
+      const node = (z: number): number => (axis === 0 ? rays.nodeAt(0, z) : rays.nodeAt(z, 0));
+      expect(band[node(0)]).toBe(whole[node(0)]);
+      expect(band[node(9.5)]).toBe(whole[node(9.5)]);
+      expect(Number.isNaN(band[node(-6)])).toBe(true);
+      expect(Number.isNaN(band[node(11)])).toBe(true);
+      expect(whole[node(11)]).toBeGreaterThan(15);
+    }
   });
 });
