@@ -23,6 +23,9 @@ export type MessageCode =
   | 'tile.catch'
   | 'tile.back'
   | 'split.catch'
+  | 'split.catchBottom'
+  | 'split.catchTop'
+  | 'split.topOverRim'
   // the loaded model (pieces, solidify, model)
   | 'model.pieces'
   | 'model.notSolid'

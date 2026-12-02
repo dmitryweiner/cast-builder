@@ -9,12 +9,17 @@
 // The plane cuts the piece transversally and the back keeps the wall off it:
 // no coincident faces.
 //
+// A side between a bottom and a top (parts.ts) is the same half within its
+// band of heights, with a flange in each horizontal plane it ends at, as
+// wide as the land: the clay is cut flush with it as with the land. The
+// bottom and the top are halves across Z, their land in their plane.
+//
 // Only the worker imports this module: it needs the CSG.
 
 import type { Manifold, Mat4 } from 'manifold-3d';
 import type { CsgApi, CsgScope } from 'maker-kit/csg/manifold';
 import { outerOutline, toManifold } from 'maker-kit/csg/manifold';
-import type { Axis, RayGrid } from '../release';
+import type { Axis, Band, RayGrid } from '../release';
 import { reachOf } from '../release';
 import { shellHeights, shellMesh } from './shell';
 
@@ -28,17 +33,62 @@ export interface HalfOptions {
   landMm: number;
   /** what is taken away over the rim and inside the mouth; null for a closed piece */
   cutter: Manifold | null;
+  /** a side between a bottom and a top: the heights it runs between (rays along x or y) */
+  band?: Band | null;
 }
 
 /** One half in the world frame; `rays` cast along the plane's axis with the land as their margin. */
 export function buildHalf(csg: CsgApi, scope: CsgScope, piece: Manifold, rays: RayGrid, options: HalfOptions): Manifold {
-  const { plane, side, wallMm, landMm, cutter } = options;
-  const heights = shellHeights(rays, reachOf(rays, plane, side), wallMm);
+  const { plane, side, wallMm, landMm, cutter, band } = options;
+  const heights = shellHeights(rays, reachOf(rays, plane, side, band ?? undefined), wallMm);
   const slab = scope.keep(toManifold(csg, shellMesh(rays, plane, side, heights)));
-  const land = landPrism(csg, scope, piece, rays.axis, plane, side, landMm);
-  let half = scope.keep(scope.keep(slab.intersect(land)).subtract(piece));
+  const land = landPrism(csg, scope, band ? withinBand(scope, piece, band) : piece, rays.axis, plane, side, landMm);
+  let half = scope.keep(slab.intersect(land));
+  if (band) {
+    // the flanges reach past the band's ends and the band cuts them with the shell: no faces laid on faces
+    const flanges = seamFlanges(csg, scope, piece, { axis: rays.axis, plane, side, band, landMm, thickMm: 2 * wallMm });
+    if (flanges.length > 0) half = scope.keep(csg.Manifold.union([half, ...flanges]));
+    half = withinBand(scope, half, band);
+  }
+  half = scope.keep(half.subtract(piece));
   if (cutter) half = scope.keep(half.subtract(cutter));
   return largestPart(scope, half);
+}
+
+/** The solid between the band's heights. */
+function withinBand(scope: CsgScope, solid: Manifold, band: Band): Manifold {
+  let out = solid;
+  if (Number.isFinite(band.lo)) out = scope.keep(out.trimByPlane([0, 0, 1], band.lo));
+  if (Number.isFinite(band.hi)) out = scope.keep(out.trimByPlane([0, 0, -1], -band.hi));
+  return out;
+}
+
+/**
+ * A plate in each horizontal plane a side ends at: the piece's section there
+ * (holes filled) grown by the land, twice the wall thick into the band, on
+ * the side's side of the upright plane. It reaches a millimetre past the
+ * plane it lies in: the band cuts it there.
+ */
+function seamFlanges(
+  csg: CsgApi,
+  scope: CsgScope,
+  piece: Manifold,
+  o: { axis: Axis; plane: number; side: 1 | -1; band: Band; landMm: number; thickMm: number },
+): Manifold[] {
+  const normal: [number, number, number] = [0, 0, 0];
+  normal[o.axis] = o.side;
+  const seams: [number, number][] = [
+    [o.band.lo, o.band.lo - 1],
+    [o.band.hi, o.band.hi - o.thickMm],
+  ];
+  return seams
+    .filter(([z]) => Number.isFinite(z))
+    .map(([z, from]) => {
+      const section = outerOutline(csg, scope, scope.keep(piece.slice(z)));
+      const outline = scope.keep(section.offset(o.landMm, 'Round'));
+      const plate = scope.keep(scope.keep(outline.extrude(o.thickMm + 1)).translate([0, 0, from]));
+      return scope.keep(plate.trimByPlane(normal, o.side * o.plane));
+    });
 }
 
 /**

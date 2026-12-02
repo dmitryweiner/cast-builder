@@ -60,7 +60,7 @@ describe('settings storage', () => {
       orientation: { turn: [0, 0, 1, 0, 1, 0, -1, 0, 0], spinDeg: 90 },
       mouth: { auto: false, zMm: 80, radiusMm: 20 },
       plug: { on: true, recessMm: 5, galleryMm: 30 },
-      split: { axis: 'y', pct: 40 },
+      split: { axis: 'y', pct: 40, bottom: { on: true, pct: 12 }, top: { on: false, pct: 85 } },
     };
     expect(saveProject(storage, { locale: 'ru', settings, setup })).toBe('ok');
     expect(loadProject(storage)).toEqual({ locale: 'ru', settings, setup });
@@ -92,6 +92,13 @@ describe('settings storage', () => {
       settings: { ...settings, press, mold: { ...mold, allowedCatchMm } },
       setup: { ...setup, split },
     });
+  });
+
+  it('a split setup saved before its bottom and top loads with them off', () => {
+    const storage = new MemoryStorage();
+    const setup = { ...defaultSetup(), split: { axis: 'y', pct: 40 } };
+    storage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, settings: defaultSettings(), setup }));
+    expect(loadProject(storage).setup.split).toEqual({ ...defaultSetup().split, axis: 'y', pct: 40 });
   });
 
   it('reports a failed write and never throws', () => {

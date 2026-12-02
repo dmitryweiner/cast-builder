@@ -4,7 +4,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { renderControls } from 'maker-kit/ui/controls';
 import { catchNote, pressControls, splitControls } from './press';
-import { defaultSettings, defaultSetup, sanitizeSettings } from '../state';
+import {
+  defaultSettings,
+  defaultSetup,
+  sanitizeSettings,
+  sanitizeSetup,
+  SPLIT_BOTTOM_PCT_MAX,
+  SPLIT_BOTTOM_PCT_MIN,
+  SPLIT_TOP_PCT_MAX,
+  SPLIT_TOP_PCT_MIN,
+} from '../state';
 import type { Settings, Setup } from '../state';
 import { setLocale, t } from '../i18n';
 
@@ -131,10 +140,11 @@ describe('split controls', () => {
     setLocale('en');
     document.body.innerHTML = '<div id="host"></div>';
     setup = defaultSetup();
-    renderControls(node('host', HTMLDivElement), splitControls, {
+    const handle = renderControls(node('host', HTMLDivElement), splitControls, {
       read: () => setup,
       change: (next) => {
-        setup = next;
+        setup = sanitizeSetup(next);
+        handle.sync(setup);
       },
       idPrefix: 'split',
       t,
@@ -151,7 +161,37 @@ describe('split controls', () => {
     expect([pct.min, pct.max]).toEqual(['5', '95']);
     pct.value = '40';
     pct.dispatchEvent(new Event('input'));
-    expect(setup.split).toEqual({ axis: 'z', pct: 40 });
+    expect(setup.split).toEqual({ ...defaultSetup().split, axis: 'z', pct: 40 });
+  });
+
+  it('a bottom and a top for an upright plane, each with its plane when it is on', () => {
+    expect([shown('split_bottom'), shown('split_top')]).toEqual([true, true]);
+    expect([shown('split_bottomPct'), shown('split_topPct')]).toEqual([false, false]);
+    const bottom = node('split_bottom', HTMLInputElement);
+    bottom.checked = true;
+    bottom.dispatchEvent(new Event('change'));
+    expect(setup.split.bottom).toEqual({ on: true, pct: 10 });
+    expect(shown('split_bottomPct')).toBe(true);
+    const pct = node('split_bottomPct', HTMLInputElement);
+    expect([pct.min, pct.max]).toEqual([String(SPLIT_BOTTOM_PCT_MIN), String(SPLIT_BOTTOM_PCT_MAX)]);
+    pct.value = '20';
+    pct.dispatchEvent(new Event('input'));
+    expect(setup.split.bottom).toEqual({ on: true, pct: 20 });
+    const top = node('split_top', HTMLInputElement);
+    top.checked = true;
+    top.dispatchEvent(new Event('change'));
+    const topPct = node('split_topPct', HTMLInputElement);
+    expect([topPct.min, topPct.max]).toEqual([String(SPLIT_TOP_PCT_MIN), String(SPLIT_TOP_PCT_MAX)]);
+    topPct.value = '75';
+    topPct.dispatchEvent(new Event('input'));
+    expect(setup.split.top).toEqual({ on: true, pct: 75 });
+  });
+
+  it('across Z the halves are the bottom and the top: no rows for them', () => {
+    const axis = node('split_axis', HTMLSelectElement);
+    axis.value = 'z';
+    axis.dispatchEvent(new Event('change'));
+    expect(['split_bottom', 'split_bottomPct', 'split_top', 'split_topPct'].map(shown)).toEqual([false, false, false, false]);
   });
 });
 

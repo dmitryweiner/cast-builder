@@ -1,7 +1,9 @@
 // "Find": the parting plane with the shallowest catch.
 //
 // The axis is the user's; the position along it is looked for, and for an
-// upright plane the spin of the piece too — a spin and its half turn give the
+// upright plane the spin of the piece too — of its sides only, within their
+// band when a bottom or a top takes the rest (their pull is along z: no spin
+// changes it, the job measures them once) — a spin and its half turn give the
 // same plane, so 0…165° covers them all. Per spin the rays are cast once and
 // every position only reads them anew (geo/release.ts). Coarse first, on a
 // big cell; then round the best, finer. A tie goes to the smaller turn of the
@@ -11,7 +13,7 @@
 //
 // Pure: the piece comes as a mesh, filled and scaled.
 
-import type { Axis, RayMesh } from '../release';
+import type { Axis, Band, RayMesh } from '../release';
 import { castRays, releaseCell, releaseDepth } from '../release';
 import type { RimCut } from './rim';
 import { SPLIT_PCT_MAX, SPLIT_PCT_MIN } from '../../state';
@@ -60,9 +62,14 @@ interface Candidate {
 /**
  * The plane across `axis` with the shallowest catch, the piece spun about z
  * for an upright one. `rim` — the cut over the rim of an open piece, read in
- * its unspun frame.
+ * its unspun frame; `band` — the heights the sides run between.
  */
-export function findPlane(mesh: RayMesh, axis: Axis, rim: RimCut | null, onSpin: (i: number, n: number) => void = () => {}): FoundPlane {
+export function findPlane(
+  mesh: RayMesh,
+  axis: Axis,
+  rim: RimCut | null,
+  { band = null, onSpin = () => {} }: { band?: Band | null; onSpin?: (i: number, n: number) => void } = {},
+): FoundPlane {
   const upright = axis !== 2;
   const coarseSpins = upright ? range(0, 180 - COARSE.spinDeg, COARSE.spinDeg) : [0];
   const coarsePcts = range(SPLIT_PCT_MIN, SPLIT_PCT_MAX, COARSE.pct);
@@ -72,7 +79,7 @@ export function findPlane(mesh: RayMesh, axis: Axis, rim: RimCut | null, onSpin:
   const total = coarseSpins.length + fineSpins;
   const tick = (): void => onSpin(++done, total);
   const size = largest(mesh.positions);
-  const coarse = scan(mesh, axis, rim, coarseSpins, coarsePcts, Math.max(1, size * COARSE.share), tick);
+  const coarse = scan(mesh, axis, rim, band, coarseSpins, coarsePcts, Math.max(1, size * COARSE.share), tick);
 
   const spins = upright
     ? range(coarse.spinDeg - FINE.spinDeg, coarse.spinDeg + FINE.spinDeg, FINE.spinStep).map((deg) => (deg + 180) % 180)
@@ -80,14 +87,23 @@ export function findPlane(mesh: RayMesh, axis: Axis, rim: RimCut | null, onSpin:
   const pcts = range(Math.round(coarse.pct) - FINE.pct, Math.round(coarse.pct) + FINE.pct, FINE.pctStep).filter(
     (pct) => pct >= SPLIT_PCT_MIN && pct <= SPLIT_PCT_MAX,
   );
-  return scan(mesh, axis, rim, spins, pcts, releaseCell(size, false), tick);
+  return scan(mesh, axis, rim, band, spins, pcts, releaseCell(size, false), tick);
 }
 
 function largest(positions: Float32Array): number {
   return Math.max(...([0, 1, 2] as const).map((axis) => extent(positions, axis)).map(([lo, hi]) => hi - lo));
 }
 
-function scan(mesh: RayMesh, axis: Axis, rim: RimCut | null, spins: number[], pcts: number[], cell: number, tick: () => void): FoundPlane {
+function scan(
+  mesh: RayMesh,
+  axis: Axis,
+  rim: RimCut | null,
+  band: Band | null,
+  spins: number[],
+  pcts: number[],
+  cell: number,
+  tick: () => void,
+): FoundPlane {
   let best: FoundPlane | null = null;
   // in the order a tie is broken: the first clean plane is the best one, and the scan stops there
   const bySpin = spins.toSorted((a, b) => turn(a) - turn(b));
@@ -97,15 +113,16 @@ function scan(mesh: RayMesh, axis: Axis, rim: RimCut | null, spins: number[], pc
     if (best?.depthMm === 0) continue;
     const spun = spinMesh(mesh, spinDeg);
     const rays = castRays(spun, axis, cell);
-    const cut = rim ? unspunCut(rim, spinDeg) : undefined;
+    // a spin about z leaves the band's heights as they are
+    const limits = { ...(rim ? { cut: unspunCut(rim, spinDeg) } : {}), ...(band ? { band } : {}) };
     const [lo, hi] = extent(spun.positions, axis);
     for (const pct of byPct) {
       if (best?.depthMm === 0) break;
       const plane = lo + ((hi - lo) * pct) / 100;
-      const a = releaseDepth(rays, { plane, side: -1, ...(cut ? { cut } : {}) }).depthMm;
+      const a = releaseDepth(rays, { plane, side: -1, ...limits }).depthMm;
       // the other half cannot make it better than this one makes it worse
       if (best && a > best.depthMm) continue;
-      const depthMm = Math.max(a, releaseDepth(rays, { plane, side: 1, ...(cut ? { cut } : {}) }).depthMm);
+      const depthMm = Math.max(a, releaseDepth(rays, { plane, side: 1, ...limits }).depthMm);
       const candidate = { spinDeg, pct, depthMm };
       if (!best || better(candidate, depthMm, best)) best = candidate;
     }

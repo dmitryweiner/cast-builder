@@ -152,13 +152,35 @@ function crossings(rays: RayGrid, node: number): Float64Array {
 }
 
 /**
+ * The heights a side part of a split mold runs between, z from `lo` to `hi`:
+ * a bottom under it, a top over it (±Infinity where there is none). Its rays
+ * go along x or y, so the band is across them: a ray is the part's or not.
+ */
+export interface Band {
+  lo: number;
+  hi: number;
+}
+
+/** Whether each node's ray runs within the band. */
+function bandMask(rays: RayGrid, band: Band): (node: number) => boolean {
+  const at = rays.across.indexOf(2);
+  if (at < 0) throw new Error('a band runs across the rays: they go along x or y');
+  const { n1, cell } = rays;
+  const z = at === 0 ? (node: number) => rays.o0 + Math.floor(node / n1) * cell : (node: number) => rays.o1 + (node % n1) * cell;
+  return (node) => z(node) >= band.lo && z(node) <= band.hi;
+}
+
+/**
  * How far the piece reaches from the plane at every node, along the pull
  * (`side` · axis): the last exit. NaN where nothing of it lies beyond the
- * plane. Over a catch it is the hull — the mold's shell must cover that.
+ * plane, and outside the band: the rays there are another part's. Over a
+ * catch it is the hull — the mold's shell must cover that.
  */
-export function reachOf(rays: RayGrid, plane: number, side: 1 | -1): Float64Array {
+export function reachOf(rays: RayGrid, plane: number, side: 1 | -1, band?: Band): Float64Array {
   const out = new Float64Array(rays.n0 * rays.n1).fill(NaN);
+  const within = band ? bandMask(rays, band) : () => true;
   for (let node = 0; node < out.length; node++) {
+    if (!within(node)) continue;
     const hits = crossings(rays, node);
     if (hits.length === 0) continue;
     const reach = side * ((side > 0 ? hits[hits.length - 1] : hits[0]) - plane);
@@ -190,6 +212,8 @@ export interface ReleaseOptions {
   side: 1 | -1;
   /** where the mold is taken away (over a rim, inside a mouth) nothing is locked; world coordinates */
   cut?: (x: number, y: number, z: number) => boolean;
+  /** a side part between a bottom and a top: outside these heights the mold is theirs, nothing is locked there */
+  band?: Band;
 }
 
 export interface Release {
@@ -201,10 +225,11 @@ export interface Release {
   lockedMm3: number;
 }
 
-export function releaseDepth(rays: RayGrid, { plane, side, cut }: ReleaseOptions): Release {
+export function releaseDepth(rays: RayGrid, { plane, side, cut, band }: ReleaseOptions): Release {
   const { n0, n1, cell, axis, across, o0, o1 } = rays;
   const nodes = n0 * n1;
-  const reach = reachOf(rays, plane, side);
+  // a ray outside the band reaches nothing, so it locks nothing; its clay is still clay
+  const reach = reachOf(rays, plane, side, band);
   let deepest = 0;
   for (let k = 0; k < nodes; k++) if (reach[k] > deepest) deepest = reach[k];
   const nw = Math.ceil(deepest / cell) + 1;

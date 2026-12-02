@@ -97,12 +97,28 @@ export const SPLIT_AXES = ['x', 'y', 'z'] as const;
 export type SplitAxis = (typeof SPLIT_AXES)[number];
 export const SPLIT_PCT_MIN = 5;
 export const SPLIT_PCT_MAX = 95;
+/** The bottom's and the top's planes, % of the height: at least 10 % apart, whatever is set. */
+export const SPLIT_BOTTOM_PCT_MIN = 2;
+export const SPLIT_BOTTOM_PCT_MAX = 45;
+export const SPLIT_TOP_PCT_MIN = 55;
+export const SPLIT_TOP_PCT_MAX = 98;
+
+/** A part of a split mold over or under the sides, parted by a horizontal plane. */
+export interface SplitCap {
+  on: boolean;
+  /** where its plane is, % of the filled piece's height */
+  pct: number;
+}
 
 export interface SplitChoice {
   /** the plane is square to this axis of the placed model */
   axis: SplitAxis;
   /** where along it, % of the filled piece's extent */
   pct: number;
+  /** a part under the sides, pulled down; only with an upright plane (x, y) */
+  bottom: SplitCap;
+  /** a part over the sides, pulled up; only with an upright plane */
+  top: SplitCap;
 }
 
 export interface Setup {
@@ -117,7 +133,7 @@ export function defaultSetup(): Setup {
     orientation: defaultOrientation(),
     mouth: { auto: true, zMm: 0, radiusMm: 0 },
     plug: { on: false, recessMm: 6, galleryMm: 0 },
-    split: { axis: 'x', pct: 50 },
+    split: { axis: 'x', pct: 50, bottom: { on: false, pct: 10 }, top: { on: false, pct: 90 } },
   };
 }
 
@@ -158,6 +174,10 @@ const num = (x: unknown, fallback: number): number => (typeof x === 'number' && 
 const clamp = (x: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, x));
 const oneOf = <T extends string>(options: readonly T[], raw: unknown, fallback: T): T =>
   options.find((option) => option === raw) ?? fallback;
+const cap = (raw: unknown, fallback: SplitCap, lo: number, hi: number): SplitCap => {
+  const source = record(raw);
+  return { on: typeof source.on === 'boolean' ? source.on : fallback.on, pct: clamp(num(source.pct, fallback.pct), lo, hi) };
+};
 
 export function sanitizeSettings(raw: unknown): Settings {
   const source = record(raw);
@@ -201,6 +221,8 @@ export function sanitizeSetup(raw: unknown): Setup {
     split: {
       axis: oneOf(SPLIT_AXES, split.axis, fallback.split.axis),
       pct: clamp(num(split.pct, fallback.split.pct), SPLIT_PCT_MIN, SPLIT_PCT_MAX),
+      bottom: cap(split.bottom, fallback.split.bottom, SPLIT_BOTTOM_PCT_MIN, SPLIT_BOTTOM_PCT_MAX),
+      top: cap(split.top, fallback.split.top, SPLIT_TOP_PCT_MIN, SPLIT_TOP_PCT_MAX),
     },
   };
 }

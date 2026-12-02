@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CsgApi } from 'maker-kit/csg/manifold';
 import { CsgScope, fromManifold, initCSG, toManifold } from 'maker-kit/csg/manifold';
 import { IDENTITY_TURN, defaultOrientation, flip, placeModel } from '../geo/model';
-import { fixture, wavyVase } from '../geo/testing';
+import { drilledBody, fixture, footedBody, wavyVase } from '../geo/testing';
 import type { IndexedMesh } from 'maker-kit/3d/mesh';
 import { validateMesh } from 'maker-kit/3d/validate';
 import { defaultSettings, defaultSetup } from '../state';
@@ -765,7 +765,7 @@ describe('split mold', () => {
     const scope = new CsgScope();
     try {
       const ball = fromManifold(scope.keep(csg.Manifold.sphere(30, 128)));
-      const job = splitJob(ball, { split: { axis: 'z', pct: 30 } });
+      const job = splitJob(ball, { split: { ...defaultSetup().split, axis: 'z', pct: 30 } });
       const { parts, info } = runJob(csg, job);
       expect(parts).toHaveLength(2);
       expect(info.status).toBe('solid');
@@ -782,7 +782,7 @@ describe('split mold', () => {
 
   it('a body of revolution splits through its axis clean, by x and by y', () => {
     for (const axis of ['x', 'y'] as const) {
-      const { info } = runJob(csg, { ...jobFor('cup-hollow', { mode: 'split' }), split: { axis, pct: 50 } });
+      const { info } = runJob(csg, { ...jobFor('cup-hollow', { mode: 'split' }), split: { ...defaultSetup().split, axis, pct: 50 } });
       expect(info.blocking, axis).toEqual([]);
       expect(info.catches.map((c) => c.depthMm)).toEqual([0, 0]);
     }
@@ -794,7 +794,7 @@ describe('split mold', () => {
       // a block with a blind hole into its +y face: across x it catches, a quarter turn opens it
       const block = scope.keep(csg.Manifold.cube([40, 40, 40], true).translate([0, 0, 20]));
       const drill = scope.keep(scope.keep(scope.keep(csg.Manifold.cylinder(15, 4, 4, 48)).rotate([-90, 0, 0])).translate([10, 6, 20]));
-      const job = splitJob(fromManifold(scope.keep(block.subtract(drill))), { split: { axis: 'x', pct: 50 } });
+      const job = splitJob(fromManifold(scope.keep(block.subtract(drill))), { split: { ...defaultSetup().split, axis: 'x', pct: 50 } });
       expect(runJob(csg, job).info.blocking.map((m) => m.code)).toEqual(['split.catch']);
       const steps: JobProgress[] = [];
       const { parts, found } = runJob(csg, { ...job, kind: 'find' }, (step) => steps.push(step));
@@ -811,6 +811,105 @@ describe('split mold', () => {
     const { parts, info } = runJob(csg, jobFor('lid-printed', { mode: 'split' }));
     expect(parts).toEqual([]);
     expect(info.blocking.map((m) => m.code)).toEqual(['model.openBottom']);
+  });
+});
+
+describe('split mold in parts', () => {
+  const partsJob = (model: IndexedMesh, split: Partial<ToolingJob['split']>, over: Partial<ToolingJob> = {}): ToolingJob => ({
+    ...jobFor('cup', { mode: 'split' }),
+    model: placeModel(model, defaultOrientation()),
+    split: { ...defaultSetup().split, ...split },
+    ...over,
+  });
+  const on = (pct: number) => ({ on: true, pct });
+
+  /** An hourglass: a disc on the table, a neck, a body over it. */
+  function hourglass(): IndexedMesh {
+    const scope = new CsgScope();
+    try {
+      const disc = scope.keep(csg.Manifold.cylinder(10, 25, 25, 128));
+      const neck = scope.keep(scope.keep(csg.Manifold.cylinder(12, 12, 12, 128)).translate([0, 0, 9]));
+      const body = scope.keep(scope.keep(csg.Manifold.cylinder(40, 25, 25, 128)).translate([0, 0, 20]));
+      return fromManifold(scope.keep(csg.Manifold.union([disc, neck, body])));
+    } finally {
+      scope.dispose();
+    }
+  }
+
+  it('a footed body: the halves catch its recess; with a bottom over it, three parts and nothing catches', () => {
+    const halves = runJob(csg, partsJob(footedBody(csg), {}));
+    expect(halves.info.blocking.map((m) => [m.code, m.params?.half])).toEqual([
+      ['split.catch', 'A'],
+      ['split.catch', 'B'],
+    ]);
+    const { parts, info } = runJob(csg, partsJob(footedBody(csg), { bottom: on(10) }, { kind: 'export' }));
+    expect(parts.map((part) => part.id)).toEqual(['split-A', 'split-B', 'split-bottom']);
+    expect(info.blocking).toEqual([]);
+    expect(info.catches.map((c) => [c.id, c.depthMm])).toEqual([
+      ['split-A', 0],
+      ['split-B', 0],
+      ['split-bottom', 0],
+    ]);
+    for (const part of parts) {
+      expect(validateMesh(part).watertight, part.id).toBe(true);
+      expect(bodies(part), part.id).toBe(1);
+      expect(part.blocking, part.id).toEqual([]);
+      expect(validateMesh(part).bbox.min[2], part.id).toBeCloseTo(0, 3);
+    }
+    // the bottom is printed as it stands, its back on the bed: as tall as its plane and the wall under the foot
+    const shrink = 1 + defaultMold().shrinkPct / 100;
+    const bottom = validateMesh(parts[2]).extents[2];
+    expect(bottom).toBeCloseTo(60 * shrink * 0.1 + defaultMold().bathWallMm, 0);
+  });
+
+  it('a hole drilled into the top: the half it is in catches it; a top over it takes it', () => {
+    expect(runJob(csg, partsJob(drilledBody(csg), {})).info.blocking.map((m) => [m.code, m.params?.half])).toEqual([['split.catch', 'B']]);
+    const { parts, info } = runJob(csg, partsJob(drilledBody(csg), { top: on(70) }));
+    expect(parts.map((part) => part.id)).toEqual(['split-A', 'split-B', 'split-top']);
+    expect(info.blocking).toEqual([]);
+    expect(info.catches.map((c) => c.depthMm)).toEqual([0, 0, 0]);
+  });
+
+  it('a waist under the bottom’s plane holds the bottom: refused, the bottom named; the sides over it are clean', () => {
+    const { parts, info } = runJob(csg, partsJob(hourglass(), { bottom: on(45) }));
+    expect(parts).toHaveLength(3);
+    expect(info.catches.map((c) => c.id)).toEqual(['split-A', 'split-B', 'split-bottom']);
+    expect(info.catches[0].depthMm).toBe(0);
+    expect(info.catches[2].depthMm).toBeGreaterThan(3);
+    expect(info.blocking).toEqual([
+      { code: 'split.catchBottom', params: { mm: info.catches[2].depthMm.toFixed(1), limit: '1.0', z: expect.any(String) } },
+    ]);
+  });
+
+  it('a top over an open piece’s rim has nothing to hold: refused, not built', () => {
+    const { parts, info } = runJob(csg, partsJob(wavyVase(csg), { top: on(90) }));
+    expect(parts.map((part) => part.id)).toEqual(['split-A', 'split-B']);
+    expect(info.blocking).toEqual([{ code: 'split.topOverRim', params: { pct: expect.any(String) } }]);
+    // the rim's troughs stand at 55 of 65
+    expect(Number(info.blocking[0].params?.pct)).toBeGreaterThan(80);
+    expect(Number(info.blocking[0].params?.pct)).toBeLessThan(90);
+  });
+
+  it('the bar counts the parts', () => {
+    const steps: JobProgress[] = [];
+    runJob(csg, partsJob(footedBody(csg), { bottom: on(10), top: on(90) }, { kind: 'export' }), (step) => steps.push(step));
+    expect(steps.map((step) => step.total)).toEqual(Array.from({ length: 7 }, () => 7));
+    expect(steps.map((step) => step.step)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('Find looks at the sides in their band; the depth it says is the deepest of every part', () => {
+    const footed = runJob(csg, partsJob(footedBody(csg), { bottom: on(10) }, { kind: 'find' }));
+    expect(footed.found).toEqual({ spinDeg: 0, pct: 50, depthMm: 0 });
+    // the sides over the hourglass's bottom are clean, its bottom catches round the neck
+    const waisted = runJob(csg, partsJob(hourglass(), { bottom: on(45) }, { kind: 'find' }));
+    const bottom = runJob(csg, partsJob(hourglass(), { bottom: on(45) })).info.catches[2].depthMm;
+    expect(waisted.found).toMatchObject({ spinDeg: 0, pct: 50 });
+    expect(waisted.found?.depthMm).toBeCloseTo(bottom, 1);
+  });
+
+  it('across Z the bottom and the top asked for are not built: the halves are them', () => {
+    const { parts } = runJob(csg, partsJob(footedBody(csg), { axis: 'z', pct: 50, bottom: on(10), top: on(90) }));
+    expect(parts.map((part) => part.id)).toEqual(['split-A', 'split-B']);
   });
 });
 

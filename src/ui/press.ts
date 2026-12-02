@@ -1,13 +1,24 @@
 // The press molds' controls. One tab holds them all, a switch inside it
 // picks the kind: the dished mold with its punch, the tile mold, the split
-// mold of two halves. The last two have no punch and have to come off the
+// mold in parts. The last two have no punch and have to come off the
 // clay by themselves: how deep the piece may catch them is the user's
 // (their clay, how leather-hard), and the build says how deep it does. The
-// plane of a split mold belongs to the model in hand, like its orientation.
+// plane of a split mold belongs to the model in hand, like its orientation,
+// and so do its bottom and top — for an upright plane only: across Z the two
+// halves are a bottom and a top already.
 
 import type { Control } from 'maker-kit/ui/controls';
-import type { Mode, Settings, Setup } from '../state';
-import { PRESS_KINDS, SPLIT_AXES, SPLIT_PCT_MAX, SPLIT_PCT_MIN } from '../state';
+import type { Mode, Settings, Setup, SplitCap } from '../state';
+import {
+  PRESS_KINDS,
+  SPLIT_AXES,
+  SPLIT_BOTTOM_PCT_MAX,
+  SPLIT_BOTTOM_PCT_MIN,
+  SPLIT_PCT_MAX,
+  SPLIT_PCT_MIN,
+  SPLIT_TOP_PCT_MAX,
+  SPLIT_TOP_PCT_MIN,
+} from '../state';
 import {
   CATCH_MAX_MM,
   LAND_MAX_MM,
@@ -124,6 +135,36 @@ export const splitLand: Control<Settings, Key> = {
 
 export const pressControls: readonly Control<Settings, Key>[] = [pressKind, allowedCatch, tileLand, ...tileCutControls, splitLand];
 
+const upright = (s: Setup): boolean => s.split.axis !== 'z';
+
+/** The bottom's or the top's two rows: on or off, and where its plane is. */
+function capControls(part: 'bottom' | 'top', min: number, max: number): Control<Setup, Key>[] {
+  const set = (s: Setup, cap: Partial<SplitCap>): Setup => ({ ...s, split: { ...s.split, [part]: { ...s.split[part], ...cap } } });
+  return [
+    {
+      kind: 'check',
+      key: part,
+      label: `split.${part}`,
+      hint: `split.${part}.hint`,
+      when: upright,
+      get: (s) => s.split[part].on,
+      set: (s, on) => set(s, { on }),
+    },
+    {
+      kind: 'range',
+      key: `${part}Pct`,
+      label: `split.${part}Pct`,
+      hint: `split.${part}Pct.hint`,
+      min,
+      max,
+      step: 1,
+      when: (s) => upright(s) && s.split[part].on,
+      get: (s) => s.split[part].pct,
+      set: (s, pct) => set(s, { pct }),
+    },
+  ];
+}
+
 export const splitControls: readonly Control<Setup, Key>[] = [
   {
     kind: 'select',
@@ -145,6 +186,8 @@ export const splitControls: readonly Control<Setup, Key>[] = [
     get: (s) => s.split.pct,
     set: (s, pct) => ({ ...s, split: { ...s.split, pct } }),
   },
+  ...capControls('bottom', SPLIT_BOTTOM_PCT_MIN, SPLIT_BOTTOM_PCT_MAX),
+  ...capControls('top', SPLIT_TOP_PCT_MIN, SPLIT_TOP_PCT_MAX),
 ];
 
 /** "Undercuts — half A: 0.0 mm, half B: 3.8 mm; allowed 1.0 mm." — empty when the build measured none. */

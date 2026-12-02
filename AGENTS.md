@@ -4,8 +4,8 @@ Cast Builder — a static, offline-capable web app that builds slip-casting
 tooling for a ready STL: a master positive with a pouring collar, printed
 pour boxes for silicone (one per part of a plaster mold the app designs
 itself), a dished slump mold with its punch, and press molds with no punch:
-a tile mold for a flat plate with relief and a mold of two printed halves
-for a piece that is not round. TypeScript + Vite, no
+a tile mold for a flat plate with relief and a split mold of printed shells
+(two halves, a bottom and a top if asked) for a piece that is not round. TypeScript + Vite, no
 framework, Three.js for the view, manifold-3d (WASM) for the boolean
 operations in a worker. Tests on Vitest (node and jsdom) and a Playwright
 smoke. UI in English and Russian. Deployed to GitHub Pages.
@@ -39,7 +39,8 @@ Node.js — the version in `.node-version` (`fnm use`; check `node -v`).
   for steel bolts (plain holes, stops only: 5 pieces), pour boxes in one file,
   the keychain's tile mold (refused face down; cut in two, a file each
   and one file), a hollow cup in two halves
-  (a file each and one file, Find, the press kind remembered),
+  (a file each and one file, Find, the press kind remembered) and with a
+  bottom and a top (four files and one; no rows across Z),
   the project kept over a reload and Reset, the settings saved to a file
   and opened back (📂 and a drop, a foreign file refused, one undo step),
   undo and redo (opening a
@@ -127,10 +128,12 @@ Regenerate them only on purpose.
     how deep it catches in mm (`castRays`, `releaseDepth`, `reachOf`; pure);
   - `tile.ts` — the tile mold, whole or cut in two: a base and a frame
     with a skirt (`tileCutZ` the height of the cut; CSG, worker only);
-  - `split/` — the mold of two halves: the shells as height fields and
-    their turn for the print (`shell`, pure), the cut over an open piece's
-    rim and inside its mouth (`rim`, pure), the search for the plane
-    (`find`, pure), a half assembled (`index`, CSG, worker only);
+  - `split/` — the split mold: its parts, their planes, pulls and the
+    sides' band (`parts`, pure: two halves, a bottom and a top), the shells
+    as height fields and their turn for the print (`shell`, pure), the cut
+    over an open piece's rim and inside its mouth (`rim`, pure), the search
+    for the plane (`find`, pure), a part assembled (`index`, CSG, worker
+    only);
   - `thread.ts` — the clamps' frozen sizes: M10 × 2 thread (maker-kit's
     `symmetricForm(10, 2)`; its section and rod are the kit's `csg/thread`), tab, gap,
     screw (its neck), stop, the room under the landing, the steel bolt
@@ -165,7 +168,7 @@ Regenerate them only on purpose.
   `screws.ts` the clamps, the thread, its fit, the print boxes with the
   sizes they print; `bed.ts` the layout on the bed and `inOneFile`;
   `press.ts` the press kind, the allowed undercut, the split plane, the
-  undercuts found; `messages.ts` the panel's one list of messages — a
+  bottom and the top (upright planes only), the undercuts found; `messages.ts` the panel's one list of messages — a
   failed job and what blocks the download in red, then the warnings — for
   maker-kit's `ui/messageList`). The rest of the page is maker-kit's: the sheet
   (`ui/sheet`, from 1024 px the panel stands beside the view), the bar over
@@ -359,6 +362,18 @@ Regenerate them only on purpose.
   parting face up, on supports. A half keeps its largest piece only: a
   mouth folding round the axis leaves islands of mold the rim cutter does
   not reach.
+- A split mold's bottom and top are halves across Z at their own planes
+  (upright planes only: across Z the halves are them). The sides then run
+  in the band between: the release check and the shell take only the rays
+  inside it (outside, the mold is the bottom's or the top's; the clay there
+  is still clay), the side is clipped to it and gets a flange in each plane
+  it ends at — the piece's section there grown by the land, 2 walls thick,
+  built a millimetre past the plane and cut with the shell, so no face lies
+  on a face. The parts do not go together and have no keys: each is pressed
+  on its own. A top over an open piece's lid is refused (`split.topOverRim`):
+  the rim cutter leaves it nothing. Find scans the sides in their band; the
+  bottom and the top come off along z whatever the spin and are measured
+  once.
 - An open piece's split mold ends at its rim and keeps out of its mouth:
   one polar cutter round the axis, over z = top(θ) − 0.2 and inside the
   mouth over the lid; the release check does not look over the lid's crest.
@@ -401,7 +416,9 @@ triangles):
 | the same with screw clamps (bowl, cup, vase…)     | preview 0.3–0.5 s (teapot 0.9 s); export 2.8–3.8 s |
 | tile mold (keychain)                              | 30–40 ms; cut in two 80–90 ms                      |
 | split, two halves (cup, vase, hollow teapot)      | preview 0.8–1.2 s; export 0.9–1.6 s                |
+| split, four parts (cup, hollow teapot, wavy vase) | preview 1.4–2.8 s; export 2.0–4.8 s                |
 | split, MathSculpt's vase (263k triangles)         | preview 2.4–2.6 s; export 3.4–3.6 s                |
+| the same in four parts                            | preview 3.2 s; export 4.4 s                        |
 | the release check, the vase's half                | 22 ms at 1.1 mm cells, 90 ms at 0.7 mm             |
 | Find: a clean plane at no turn / at a quarter     | 0.1 s / 14 s (hollow teapot)                       |
 | Find: the vase, catching everywhere (whole scan)  | 14 s                                               |
@@ -432,10 +449,11 @@ never by a preview.
 - An axis other than the foot's centroid: a model with no flat foot falls
   back to the middle of its bounding box.
 - A split mold's parting surface that is not a plane (following the
-  silhouette, what a wavy piece really wants), a plane at a slant, more
-  than two parts, a bottom plate, keys between the halves; undercuts filled
-  by the mold itself; a block-shaped half with a flat back; the crests of a
-  wavy rim checked for catches.
+  silhouette, what a wavy piece really wants), a plane at a slant, four
+  sides (two crossed planes), parts that go together into one mold, keys
+  between them; Find choosing the bottom's and the top's planes; undercuts
+  filled by the mold itself; a block-shaped half with a flat back; the
+  crests of a wavy rim checked for catches.
 - A tile with relief on both faces, a draft added to its walls, vents in
   the tile mold; a cut of the tile mold that is not flat, the frame lifted
   off upright checked for release.

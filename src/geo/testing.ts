@@ -62,6 +62,39 @@ export function analyticSource(
 }
 
 /**
+ * A cylinder 30 mm in radius, 60 mm high, standing on a foot ring: a recess
+ * 20 mm in radius and 5 mm deep under it. Placed: the axis is z, the bottom
+ * on z = 0. Split upright, the recess holds the sides; a bottom part takes it.
+ */
+export function footedBody(csg: CsgApi): IndexedMesh {
+  const scope = new CsgScope();
+  try {
+    const body = scope.keep(csg.Manifold.cylinder(60, 30, 30, 192));
+    const recess = scope.keep(scope.keep(csg.Manifold.cylinder(6, 20, 20, 192)).translate([0, 0, -1]));
+    return fromManifold(scope.keep(body.subtract(recess)));
+  } finally {
+    scope.dispose();
+  }
+}
+
+/**
+ * A cylinder 30 mm in radius, 60 mm high, with a blind hole 4 mm in radius
+ * drilled 15 mm down into its top, 12 mm off the axis — off it, so it is no
+ * mouth to fill (a dimple round the axis would be). Placed: the axis is z, the
+ * bottom on z = 0. Split upright, the hole holds the + side; a top part takes it.
+ */
+export function drilledBody(csg: CsgApi): IndexedMesh {
+  const scope = new CsgScope();
+  try {
+    const body = scope.keep(csg.Manifold.cylinder(60, 30, 30, 192));
+    const hole = scope.keep(scope.keep(csg.Manifold.cylinder(16, 4, 4, 64)).translate([12, 0, 45]));
+    return fromManifold(scope.keep(body.subtract(hole)));
+  } finally {
+    scope.dispose();
+  }
+}
+
+/**
  * A hollow vase from CSG: a tube `outer` / `inner` mm in radius on a floor
  * 3 mm thick, its rim waving `wave` mm about `height` with `lobes` crests
  * round the axis — a printable piece open at the top, as MathSculpt's are.

@@ -1,7 +1,7 @@
 # PLAN-SPLIT-PARTS-FILE — a split mold in parts, the settings in a file
 
-Status: approved 2026-12-02. `project-file` **done** (2026-12-02, results
-below); `split-parts` next.
+Status: **done** (2026-12-02): `project-file` and `split-parts`, results
+under each design.
 
 Two features, two branches and two PRs, in this order:
 
@@ -258,6 +258,40 @@ Analytic bodies in `geo/testing.ts`:
 - **M5 — panel, i18n**.
 - **M6 — smoke, docs, AGENTS.md**: the cup with a bottom (3 files and one
   file), the timings, "What is not there" corrected.
+
+### Results (2026-12-02)
+
+`npm run check` and the smoke (dev and `--preview`) pass. M0 measured on
+the fixtures and MathSculpt's vase (M1 Max, node):
+
+| Job                                | two parts   | four parts  |
+| ---------------------------------- | ----------- | ----------- |
+| hollow cup, preview / export       | 0.8 / 1.6 s | 1.4 / 2.8 s |
+| hollow teapot, preview / export    | 1.2 / 1.2 s | 2.0 / 2.1 s |
+| wavy vase (analytic)               | 1.7 / 3.5 s | 2.8 / 4.8 s |
+| MathSculpt's vase (263k triangles) | 2.4 / 3.3 s | 3.2 / 4.4 s |
+
+The vase's preview stays under the ~4 s of M0: no coarser cell for the
+bottom and the top.
+
+What came out differently from the design above:
+
+- **The ranges keep the band**: the bottom 2–45 %, the top 55–98 % — 10 %
+  apart whatever is set, so the sanitizer never moves one for the other.
+- **The catch messages**: `split.catch` keeps `{half}` for the halves; the
+  bottom and the top have their own (`split.catchBottom`,
+  `split.catchTop`) — a message's parameter is not translated, so it
+  cannot carry a part's name.
+- **The test bodies**: a dimple round the axis (an apple) is a mouth to
+  `solidify` — filled, the mold ending at its rim, as for any open piece.
+  The top is tested on a cylinder with a hole drilled off the axis; a
+  footed body and an hourglass (a waist the bottom catches) do the rest.
+- **The top lines a hole**, as every part follows the piece: a shell the
+  wall thick over its floor and walls, not a plug.
+- **The flanges** are built a millimetre past their plane and cut with the
+  shell by the band; their trim at the upright plane lies on the shell's
+  face there, and the union comes out closed and in one piece (tested).
+- The progress bar says "part i of n".
 
 ## What will not be there
 
