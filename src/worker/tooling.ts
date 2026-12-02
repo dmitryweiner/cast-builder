@@ -417,11 +417,25 @@ function findJob(csg: CsgApi, job: ToolingJob, onProgress: (progress: JobProgres
     progress.next({ code: 'progress.model' });
     const prepared = splitPiece(csg, scope, job, info);
     if (!prepared) return { parts: [], info, found: null };
-    const found = findPlane(prepared.mesh, SPLIT_AXIS[job.split.axis], prepared.rim, (i, n) => {
-      progress.total = n + 1;
-      progress.next({ code: 'progress.find', params: { i, n } });
+    const { mesh, rim, piece } = prepared;
+    const plan = splitParts(job.split, piece.boundingBox());
+    const found = findPlane(mesh, SPLIT_AXIS[job.split.axis], rim, {
+      band: plan[0].band,
+      onSpin: (i, n) => {
+        progress.total = n + 1;
+        progress.next({ code: 'progress.find', params: { i, n } });
+      },
     });
-    return { parts: [], info, found };
+    // the bottom and the top come off along z, whatever the spin: measured once, on the preview's cell
+    const caps = plan.filter(({ id }) => id === 'split-bottom' || id === 'split-top');
+    if (caps.length === 0) return { parts: [], info, found };
+    const cut = rim ? (x: number, y: number, z: number): boolean => rim.unchecked(x, y, z) || rim.contains(x, y, z) : null;
+    const rays = castRays(mesh, 2, releaseCell(largestExtent(mesh.positions), false));
+    // a top over the rim holds nothing: the build refuses it, Find does not count it
+    const depths = caps
+      .filter(({ id, plane }) => !(id === 'split-top' && rim && plane >= rim.lidZ))
+      .map(({ plane, side }) => releaseDepth(rays, { plane, side, ...(cut ? { cut } : {}) }).depthMm);
+    return { parts: [], info, found: { ...found, depthMm: Math.max(found.depthMm, ...depths) } };
   } finally {
     scope.dispose();
   }

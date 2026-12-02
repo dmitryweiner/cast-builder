@@ -3,6 +3,7 @@ import type { CsgApi } from 'maker-kit/csg/manifold';
 import { CsgScope, fromManifold, initCSG } from 'maker-kit/csg/manifold';
 import { placeModel, IDENTITY_TURN } from '../model';
 import { findPlane, spinMesh } from './find';
+import { footedBody } from '../testing';
 
 let csg: CsgApi;
 beforeAll(async () => {
@@ -38,6 +39,12 @@ describe('findPlane', () => {
     expect(found.depthMm).toBe(0);
     expect(found.pct).toBeGreaterThanOrEqual(5);
     expect(found.pct).toBeLessThanOrEqual(95);
+  });
+
+  it('in a band the sides alone are looked at: a recess under a bottom’s plane is the bottom’s', () => {
+    // every upright plane catches the recess under the foot; over the bottom's plane the first one tried is clean
+    const found = findPlane(footedBody(csg), 0, null, { band: { lo: 6, hi: Infinity } });
+    expect(found).toEqual({ spinDeg: 0, pct: 50, depthMm: 0 });
   });
 
   it('a level plane is not spun: only its height is looked for', () => {

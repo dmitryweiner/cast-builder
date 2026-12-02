@@ -897,6 +897,16 @@ describe('split mold in parts', () => {
     expect(steps.map((step) => step.step)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
+  it('Find looks at the sides in their band; the depth it says is the deepest of every part', () => {
+    const footed = runJob(csg, partsJob(footedBody(csg), { bottom: on(10) }, { kind: 'find' }));
+    expect(footed.found).toEqual({ spinDeg: 0, pct: 50, depthMm: 0 });
+    // the sides over the hourglass's bottom are clean, its bottom catches round the neck
+    const waisted = runJob(csg, partsJob(hourglass(), { bottom: on(45) }, { kind: 'find' }));
+    const bottom = runJob(csg, partsJob(hourglass(), { bottom: on(45) })).info.catches[2].depthMm;
+    expect(waisted.found).toMatchObject({ spinDeg: 0, pct: 50 });
+    expect(waisted.found?.depthMm).toBeCloseTo(bottom, 1);
+  });
+
   it('across Z the bottom and the top asked for are not built: the halves are them', () => {
     const { parts } = runJob(csg, partsJob(footedBody(csg), { axis: 'z', pct: 50, bottom: on(10), top: on(90) }));
     expect(parts.map((part) => part.id)).toEqual(['split-A', 'split-B']);
