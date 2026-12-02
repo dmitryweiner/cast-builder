@@ -29,6 +29,10 @@ export type MessageCode =
   | 'model.filled'
   | 'model.open'
   | 'model.openBottom'
+  // a settings file that does not open (settingsFile.ts)
+  | 'settingsFile.broken'
+  | 'settingsFile.foreign'
+  | 'settingsFile.newer'
   // the kit's: the mesh checks before the download (3d/validate gives Message<KitKey>)
   | KitKey
   // stages of worker jobs

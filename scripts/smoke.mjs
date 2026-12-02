@@ -5,7 +5,8 @@
 // stops only), the parts laid out on the bed and pour boxes in one file, a
 // keychain's tile mold (refused face down) and cut in two, a hollow cup in a mold of two
 // halves (a file each or one, Find, the press kind remembered), the
-// project kept over a reload and Reset,
+// project kept over a reload and Reset, the settings saved to a file and
+// opened back (📂 and a drop; a foreign file refused; one undo step),
 // Clayform's printable teapot, lid and "lid alongside" file, real downloads,
 // the model turned and spun by a preset, language detection and memory, the
 // panel as a sheet and no horizontal scroll on a phone, no console errors. With --preview it runs against a fresh
@@ -213,6 +214,65 @@ await app.run(
       check((await page.locator('#model_spin').inputValue()) === '0', 'the reset spin was not kept');
       check(!(await page.locator('#mold_screws').isChecked()), 'the reset clamps were not kept');
       await parts(page, 2);
+      await context.close();
+    });
+
+    await app.step('the settings go to a file and come back by 📂 or a drop, one undo step; a file not ours is refused', async () => {
+      const { page, context } = await app.open();
+      await page.setInputFiles('#fileInput', fixture('bowl'));
+      await mode(page, '#tabSlump', 2);
+      await page.check('#mold_screws');
+      await page.fill('#mold_threadFit', '0.65');
+      await parts(page, 2);
+      /** The file ⬇️ downloads. */
+      const save = async () => (await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#settingsSave')]))[0];
+      const file = await save();
+      check(file.suggestedFilename() === 'bowl.cast-builder.json', `file named ${file.suggestedFilename()}`);
+      const path = await file.path();
+      const text = readFileSync(path, 'utf8');
+      const saved = JSON.parse(text);
+      check(saved.app === 'cast-builder' && saved.version === 1 && saved.name === 'bowl', `the wrapper is ${text.slice(0, 80)}`);
+      check(Object.keys(saved.state).join() === 'settings', `the file keeps ${Object.keys(saved.state).join()}`);
+      check(saved.state.settings.mode === 'slump' && saved.state.settings.mold.screws === true, 'the file lost the mode or the clamps');
+      check(saved.state.settings.mold.threadFitMm === 0.65, `the file keeps the fit ${saved.state.settings.mold.threadFitMm}`);
+
+      await page.click('#turnReset');
+      await mode(page, '#tabMaster', 1);
+      check(!(await page.locator('#mold_screws').isChecked()), 'Reset left the clamps on');
+      const chooser = page.waitForEvent('filechooser');
+      await page.click('#settingsOpen');
+      await (await chooser).setFiles(path);
+      await page.locator('#mold_screws:checked').waitFor({ timeout: 5000 });
+      check((await page.locator('#tabSlump').getAttribute('aria-selected')) === 'true', 'the file did not bring its mode back');
+      check((await page.locator('#mold_threadFit').inputValue()) === '0.65', 'the file did not bring the fit back');
+      check((await page.locator('#modelInfo').textContent()).startsWith('bowl'), 'the file dropped the model');
+      await parts(page, 2);
+      await page.click('#undo');
+      check((await page.locator('#tabMaster').getAttribute('aria-selected')) === 'true', 'undo did not take the file back');
+      check(!(await page.locator('#mold_screws').isChecked()), 'undo left the clamps of the file');
+
+      /** Drops a file of this name and text on the view. */
+      const drop = async (name, content) => {
+        const dataTransfer = await page.evaluateHandle(
+          ([n, c]) => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([c], n, { type: 'application/json' }));
+            return transfer;
+          },
+          [name, content],
+        );
+        await page.dispatchEvent('#stage', 'drop', { dataTransfer });
+      };
+      await drop('clayform.json', JSON.stringify({ app: 'clayform', version: 1, name: 'cup', state: {} }));
+      await message(page, 'bad', 'not a Cast Builder settings file', 5000);
+      check((await page.locator('#tabMaster').getAttribute('aria-selected')) === 'true', 'a foreign file changed the mode');
+      await drop('bowl.cast-builder.json', text);
+      await page.locator('#mold_screws:checked').waitFor({ timeout: 5000 });
+      check((await page.locator('#messages .message.bad').count()) === 0, 'the refusal stayed after a good file');
+
+      await page.click('#newProject');
+      const blank = (await save()).suggestedFilename();
+      check(blank === 'cast-builder.json', `with no model the file is ${blank}`);
       await context.close();
     });
 

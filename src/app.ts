@@ -9,6 +9,7 @@
 
 import type { IndexedMesh } from 'maker-kit/3d/mesh';
 import { encodeSTL, parseSTL } from 'maker-kit/3d/stl';
+import type { Message } from './geo/message';
 import { flip, placeModel, quarterTurn, sizeOf } from './geo/model';
 import { meshNormals } from 'maker-kit/3d/mesh';
 import type { SurfaceMesh } from 'maker-kit/3d/mesh';
@@ -48,10 +49,12 @@ import {
 } from './state';
 import type { KeyValueStorage, StorageWrite } from './storage';
 import { loadProject, loadSavedModel, removeModel, saveModel, saveProject } from './storage';
+import { decodeSettingsFile, encodeSettingsFile, isSettingsFileName, settingsFileName } from './settingsFile';
 import { renderBanner } from 'maker-kit/ui/banner';
 import type { Control } from 'maker-kit/ui/controls';
 import { renderControls } from 'maker-kit/ui/controls';
 import { el, make } from 'maker-kit/ui/dom';
+import { download as downloadFile, pickFile } from 'maker-kit/ui/files';
 import { History } from 'maker-kit/core/history';
 import type { JobProgress } from 'maker-kit/core/progress';
 import { bindHistory } from 'maker-kit/ui/historyKeys';
@@ -249,6 +252,8 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
   let exporting = false;
   let finding = false;
   let readError = '';
+  /** why the settings file just picked did not open; any change of the project clears it */
+  let fileError: Message | null = null;
 
   // ---- controls ----
 
@@ -446,14 +451,19 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
   /** The panel's part of the last build: the parts, the reasons, the warnings. */
   function renderResult(): void {
     partList.textContent = '';
+    const refused = fileError ? [fileError] : [];
     if (!model) {
       for (const node of [schemeNote, mouthNote, stageNote, bedNote]) node.textContent = '';
-      renderMessages(messageList, []);
+      renderMessages(messageList, messageLines({ blocking: refused, warnings: [] }));
       auditEl.textContent = t('audit.none');
       exportBtn.disabled = true;
       return;
     }
-    if (!last) return;
+    // another mode's messages go with its parts while its own are built
+    if (!last) {
+      renderMessages(messageList, messageLines({ blocking: refused, warnings: [] }));
+      return;
+    }
     const { parts, info } = last;
     for (const part of parts) {
       const item = make('li');
@@ -468,7 +478,7 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
       .filter(Boolean)
       .join(' ');
     const blocking = [...info.blocking, ...parts.flatMap((part) => part.blocking)];
-    renderMessages(messageList, messageLines({ blocking, warnings: info.warnings }));
+    renderMessages(messageList, messageLines({ blocking: [...refused, ...blocking], warnings: info.warnings }));
     // the view is empty then, and on a phone the panel may be out of sight
     stageNote.textContent = parts.length === 0 ? blocking.map(tm).join('\n') : '';
     const mouth = setup.mouth.auto ? info.mouth : setup.mouth;
@@ -515,6 +525,7 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
   /** Shows a project — an edit's, or one undo or redo brought back. */
   function apply(next: Project): void {
     const before = { settings, setup };
+    fileError = null;
     settings = next.settings;
     setup = next.setup;
     const swapped = next.model !== (model?.ref ?? null);
@@ -600,6 +611,24 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
     }
     // one step, from the default setup: undo brings back the model before it with its own
     edit({ settings, setup: defaultSetup(), model: modelRef(name.replace(/\.stl$/i, ''), raw) }, true);
+  }
+
+  /** A settings file: its settings in place of these, the mode included, one undo step; the setup and the model stay. */
+  function openSettings(file: File): void {
+    file.text().then(
+      (text) => {
+        const decoded = decodeSettingsFile(text);
+        if (decoded.ok) setSettings(decoded.state, true);
+        else refuseSettings(decoded.reason);
+      },
+      () => refuseSettings('broken'),
+    );
+  }
+
+  /** A settings file that did not open: the project stays, the panel says why. */
+  function refuseSettings(reason: 'broken' | 'foreign' | 'newer'): void {
+    fileError = { code: `settingsFile.${reason}` };
+    syncPanel();
   }
 
   function modelRef(name: string, mesh: IndexedMesh): ModelRef {
@@ -796,7 +825,17 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
   stage.addEventListener('drop', (event) => {
     event.preventDefault();
     stage.classList.remove('dragging');
-    openFile(event.dataTransfer?.files[0]);
+    const file = event.dataTransfer?.files[0];
+    // a settings file sets the settings; anything else is taken for a model
+    if (file && isSettingsFileName(file.name)) openSettings(file);
+    else openFile(file);
+  });
+  el('settingsOpen', HTMLButtonElement).addEventListener('click', () => {
+    void pickFile('.json,application/json').then((file) => file && openSettings(file));
+  });
+  el('settingsSave', HTMLButtonElement).addEventListener('click', () => {
+    const name = model?.ref.name ?? null;
+    downloadFile(settingsFileName(name), encodeSettingsFile(name ?? '', settings), 'application/json');
   });
   exportBtn.addEventListener('click', () => void runExport());
   findBtn.addEventListener('click', () => void runFind());

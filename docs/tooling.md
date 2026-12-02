@@ -395,7 +395,8 @@ again at once, with no new build. The view shows the parts as they lie.
 **↩** and **↪** in the top bar, or Ctrl+Z and Ctrl+Shift+Z or Ctrl+Y (⌘ on a Mac, on
 any keyboard layout), step back and forth through the turns and the
 settings and through the models: opening a model, **📄**, a tab, a turn,
-**Reset**, **Find** and each finished change of a row are a step each; a
+**Reset**, **Find**, a settings file opened (**📂**) and each finished
+change of a row are a step each; a
 slider dragged is one step. Undo after opening a model or after **📄**
 brings the model before it back, turned as it was. The language is not a
 step. The steps last until the page is reloaded.
@@ -413,6 +414,42 @@ The browser keeps a few megabytes for every app on the same site. A model
 too large for that is not kept (the Model card says so): open it again
 after a reload. Its settings are kept anyway. After **📄** no model is
 kept: a reload opens the invitation.
+
+## Settings file
+
+**⬇️** in the top bar saves the settings to a JSON file named after the
+model (`vase.cast-builder.json`; `cast-builder.json` with no model): the
+mode and the kind of press mold, the parameters, the parting choice, the
+detail and the layout on the bed — a recipe for any model, kept next to the
+STL or taken to another computer. The model, its turn, mouth, plug and
+plane, and the language are not in it.
+
+**📂** opens such a file, or drop it on the view (an STL dropped there opens
+a model as before). Its settings replace the ones in hand, the mode
+included; the model and its turn stay. Opening is one step of undo. What a
+file edited by hand leaves out gets its default, not the value in hand, and
+a number out of range is brought into it as the panel would. A file of
+another app, or one that is not JSON, is refused and the panel says why;
+nothing changes then.
+
+```json
+{
+  "app": "cast-builder",
+  "version": 1,
+  "name": "vase",
+  "savedAt": "2026-12-02T10:00:00.000Z",
+  "state": {
+    "settings": {
+      "mode": "split",
+      "press": "split",
+      "mold": { "shrinkPct": 12, "bathWallMm": 3, "allowedCatchMm": 1 },
+      "scheme": "auto",
+      "resolution": 192,
+      "bed": { "place": "auto", "gapMm": 15, "oneFile": false }
+    }
+  }
+}
+```
 
 The interface is in English and Russian: the language comes from the
 browser, the 🌐 menu in the top bar switches it and is remembered too.
