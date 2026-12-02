@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { History } from 'maker-kit/core/history';
 import type { IndexedMesh } from 'maker-kit/3d/mesh';
 import type { Project } from './state';
-import { defaultSettings, defaultSetup, ModelRef, resetSettings, sanitizeSettings, sanitizeSetup } from './state';
+import {
+  defaultSettings,
+  defaultSetup,
+  ModelRef,
+  resetSettings,
+  sanitizeSettings,
+  sanitizeSetup,
+  SPLIT_BOTTOM_PCT_MAX,
+  SPLIT_BOTTOM_PCT_MIN,
+  SPLIT_TOP_PCT_MAX,
+  SPLIT_TOP_PCT_MIN,
+} from './state';
 
 describe('reset', () => {
   it('puts every setting back to the default, the mode tab kept', () => {
@@ -36,10 +47,32 @@ describe('press kinds', () => {
 });
 
 describe('the split setup', () => {
+  it('a bottom and a top are off by default, at 10 and 90 %; their ranges keep 10 % between them', () => {
+    const { bottom, top } = defaultSetup().split;
+    expect({ bottom, top }).toEqual({ bottom: { on: false, pct: 10 }, top: { on: false, pct: 90 } });
+    const split = (raw: unknown) => sanitizeSetup({ split: raw }).split;
+    expect(split({ bottom: { on: true, pct: 20 }, top: { on: true, pct: 70 } })).toMatchObject({
+      bottom: { on: true, pct: 20 },
+      top: { on: true, pct: 70 },
+    });
+    expect(split({ bottom: { on: 'yes', pct: 0 }, top: { pct: 50 } })).toMatchObject({
+      bottom: { on: false, pct: SPLIT_BOTTOM_PCT_MIN },
+      top: { on: false, pct: SPLIT_TOP_PCT_MIN },
+    });
+    expect(split({ bottom: { pct: 99 }, top: { pct: 120 } })).toMatchObject({
+      bottom: { pct: SPLIT_BOTTOM_PCT_MAX },
+      top: { pct: SPLIT_TOP_PCT_MAX },
+    });
+    expect(SPLIT_TOP_PCT_MIN - SPLIT_BOTTOM_PCT_MAX).toBeGreaterThanOrEqual(10);
+    const once = split({ axis: 'y', bottom: { on: true, pct: 47 }, top: 'on' });
+    expect(sanitizeSetup({ split: once }).split).toEqual(once);
+  });
+
   it('a vertical plane square to x through the middle by default; the axis one of x, y, z; the position 5–95 %', () => {
-    expect(defaultSetup().split).toEqual({ axis: 'x', pct: 50 });
-    expect(sanitizeSetup({ split: { axis: 'x', pct: 30 } }).split).toEqual({ axis: 'x', pct: 30 });
-    expect(sanitizeSetup({ split: { axis: 'w', pct: 300 } }).split).toEqual({ axis: 'x', pct: 95 });
+    const plane = ({ axis, pct }: { axis: string; pct: number }) => ({ axis, pct });
+    expect(plane(defaultSetup().split)).toEqual({ axis: 'x', pct: 50 });
+    expect(plane(sanitizeSetup({ split: { axis: 'x', pct: 30 } }).split)).toEqual({ axis: 'x', pct: 30 });
+    expect(plane(sanitizeSetup({ split: { axis: 'w', pct: 300 } }).split)).toEqual({ axis: 'x', pct: 95 });
     expect(sanitizeSetup({ split: 'x' }).split).toEqual(defaultSetup().split);
     // a record from before the split had a setup of its own
     expect(sanitizeSetup({ orientation: { spinDeg: 90 } }).split).toEqual(defaultSetup().split);

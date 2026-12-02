@@ -151,7 +151,7 @@ describe('split controls', () => {
     expect([pct.min, pct.max]).toEqual(['5', '95']);
     pct.value = '40';
     pct.dispatchEvent(new Event('input'));
-    expect(setup.split).toEqual({ axis: 'z', pct: 40 });
+    expect(setup.split).toEqual({ ...defaultSetup().split, axis: 'z', pct: 40 });
   });
 });
 

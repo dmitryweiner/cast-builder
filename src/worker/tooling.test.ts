@@ -765,7 +765,7 @@ describe('split mold', () => {
     const scope = new CsgScope();
     try {
       const ball = fromManifold(scope.keep(csg.Manifold.sphere(30, 128)));
-      const job = splitJob(ball, { split: { axis: 'z', pct: 30 } });
+      const job = splitJob(ball, { split: { ...defaultSetup().split, axis: 'z', pct: 30 } });
       const { parts, info } = runJob(csg, job);
       expect(parts).toHaveLength(2);
       expect(info.status).toBe('solid');
@@ -782,7 +782,7 @@ describe('split mold', () => {
 
   it('a body of revolution splits through its axis clean, by x and by y', () => {
     for (const axis of ['x', 'y'] as const) {
-      const { info } = runJob(csg, { ...jobFor('cup-hollow', { mode: 'split' }), split: { axis, pct: 50 } });
+      const { info } = runJob(csg, { ...jobFor('cup-hollow', { mode: 'split' }), split: { ...defaultSetup().split, axis, pct: 50 } });
       expect(info.blocking, axis).toEqual([]);
       expect(info.catches.map((c) => c.depthMm)).toEqual([0, 0]);
     }
@@ -794,7 +794,7 @@ describe('split mold', () => {
       // a block with a blind hole into its +y face: across x it catches, a quarter turn opens it
       const block = scope.keep(csg.Manifold.cube([40, 40, 40], true).translate([0, 0, 20]));
       const drill = scope.keep(scope.keep(scope.keep(csg.Manifold.cylinder(15, 4, 4, 48)).rotate([-90, 0, 0])).translate([10, 6, 20]));
-      const job = splitJob(fromManifold(scope.keep(block.subtract(drill))), { split: { axis: 'x', pct: 50 } });
+      const job = splitJob(fromManifold(scope.keep(block.subtract(drill))), { split: { ...defaultSetup().split, axis: 'x', pct: 50 } });
       expect(runJob(csg, job).info.blocking.map((m) => m.code)).toEqual(['split.catch']);
       const steps: JobProgress[] = [];
       const { parts, found } = runJob(csg, { ...job, kind: 'find' }, (step) => steps.push(step));
