@@ -40,7 +40,9 @@ Node.js — the version in `.node-version` (`fnm use`; check `node -v`).
   the keychain's tile mold (refused face down; cut in two, a file each
   and one file), a hollow cup in two halves
   (a file each and one file, Find, the press kind remembered),
-  the project kept over a reload and Reset, undo and redo (opening a
+  the project kept over a reload and Reset, the settings saved to a file
+  and opened back (📂 and a drop, a foreign file refused, one undo step),
+  undo and redo (opening a
   model, a −/+ click, a tab, a turn; Ctrl+Z on a Russian layout; the
   language no step), 📄 New (no model; undo brings it back; a reload opens
   none; the sheet closes on a phone), the thumbnail, a file upload,
@@ -97,6 +99,11 @@ Regenerate them only on purpose.
   the split plane), with their sanitizers; `resetSettings` (all but the
   mode); `ModelRef` (the model by reference: its JSON is its id) and
   `Project` (what undo goes over: the settings, the setup, the model).
+- `src/settingsFile.ts` — the settings as a JSON file (maker-kit's
+  `core/projectFile` wrapper, `state.settings`): the settings only, never
+  the setup, the model or the language; read through `sanitizeSettings`
+  (what a file leaves out is the default), a foreign, broken or newer file
+  refused (`settingsFile.*`); `<model>.cast-builder.json`.
 - `src/storage.ts` — the project in localStorage, two versioned keys (records
   of maker-kit's `core/storage`): the settings with the setup
   (`cast-builder`, written on every change) and the model itself
@@ -166,9 +173,12 @@ Regenerate them only on purpose.
   and Find's at once with their stages), ↩ ↪ and Ctrl+Z (`core/history`,
   `ui/historyKeys`), the language (`ui/languagePicker`), the storage
   banner (`ui/banner`: the kit says what the browser did not keep, Cast
-  Builder's `storage.advice.*` what to do — it has no project file; the
+  Builder's `storage.advice.*` what to do — open the model again, the
+  settings from their file; the
   model's own "too large to keep" note stays in the Model card). 📄 New in the top
-  bar is the app's: it has no presets, so a blank project is no model.
+  bar is the app's: it has no presets, so a blank project is no model; 📂
+  and ⬇️ beside it open and save the settings file (`ui/files`; a `.json`
+  dropped on the view opens it too).
 - `src/i18n/` — `en.ts` defines the keys (maker-kit's `kit.*` strings spread
   in), `ru.ts` follows; `index.ts` — locales, detection, the current
   language; templates are the kit's `core/format`.
@@ -217,6 +227,8 @@ Regenerate them only on purpose.
   check in mm, the rim cutter, "Find").
 - `plans/PLAN-TILE-CUT.md` — the tile mold cut in two: a base and a frame
   held by a skirt.
+- `plans/PLAN-SPLIT-PARTS-FILE.md` — the settings in a JSON file; the
+  split mold in parts (two sides, a bottom, a top).
 - The move onto maker-kit (M2) and 📄 New after it (a blank project, the
   model in the history by reference), then onto v0.4.1 (its K7: csg, the
   thread, the message list, the job guard, the storage banner, the offline
@@ -356,13 +368,18 @@ Regenerate them only on purpose.
   its id — a mesh is never stringified, never copied; it lives as long as a
   step holds it. Opening a model (from the default setup) and 📄 New (no
   model, the default setup, the settings kept) are a step each, as are a
-  tab, a turn, Reset, Find and a final change of a row; the frames of a
-  drag are not.
+  tab, a turn, Reset, Find, a settings file opened and a final change of a
+  row; the frames of a drag are not.
 - The project is kept on every change; the model only when the model in
   hand changes (opened, brought back by undo or redo; removed by 📄 New),
   never on a slider. A model that does not fit removes the one kept before: a
   stale model must not reopen under a fresh setup. The setup is restored
   only with its model.
+- The settings file holds the settings only: a recipe for any model. It
+  is read through the same sanitizer as the panel and localStorage; what it
+  leaves out is the default, never the value in hand. Opening it replaces
+  the settings, the mode included, as one undo step; the setup and the
+  model stay. A file that does not open changes nothing.
 - Every visible text goes through `src/i18n/`; a Cyrillic string literal
   outside `ru.ts` fails a test.
 

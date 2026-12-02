@@ -35,8 +35,16 @@ export const en = {
   'model.info': '{name} · {dims} mm · {k}k triangles',
   'model.notKept': 'The model is too large to keep: open it again after a reload.',
   // what to do when the browser keeps nothing, or not the latest (the kit's banner says what failed)
-  'storage.advice.blocked': 'After a reload the model and the settings are gone: open the model again and set them anew.',
-  'storage.advice.full': 'After a reload the latest settings are gone: set them again.',
+  'storage.advice.blocked':
+    'After a reload the model and the settings are gone: open the model again, and the settings from a file saved with ⬇️.',
+  'storage.advice.full': 'After a reload the latest settings are gone: keep them in a file with ⬇️ and open it then.',
+  // the settings as a file (settingsFile.ts): the top bar's 📂 and ⬇️, and why a file is refused
+  'settings.open': 'Open a settings file',
+  'settings.open.title': 'Open a settings file (or drop it on the view)',
+  'settings.save': 'Save the settings to a file',
+  'settingsFile.broken': 'This file cannot be read as settings.',
+  'settingsFile.foreign': 'This file is not a Cast Builder settings file.',
+  'settingsFile.newer': 'These settings come from a newer version of the app. Reload the page to get it.',
   'model.pieces':
     'There are {n} separate pieces in the file: a mold is made for one. Export each piece on its own — in Clayform untick “Lid alongside”.',
   'model.notSolid': 'The model is not a closed solid: it has holes or loose edges. Repair it in the program it came from.',

@@ -18,7 +18,8 @@ about the axis so a handle or a spout lies in the parting plane. Clayform's
 export — a piece as it is printed in clay — goes in as it is: a hollow print
 is filled by itself, across its top and across the flat-cut tip of a spout.
 A lid comes skirt down and has to be turned upside down; a file with the lid
-alongside the piece holds two pieces, so export the lid on its own.
+alongside the piece holds two pieces, so export the lid on its own. The
+settings can be saved to a JSON file and opened again (⬇️ and 📂).
 
 **Live:** https://dmitryweiner.github.io/cast-builder/
 
