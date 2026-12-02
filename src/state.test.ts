@@ -34,7 +34,7 @@ describe('reset', () => {
 });
 
 describe('press kinds', () => {
-  it('the slump tab remembers its kind: the bowl with a punch, the tile or the two halves', () => {
+  it('the slump tab remembers its kind: the bowl with a punch, the tile or the split mold', () => {
     expect(defaultSettings().press).toBe('slump');
     for (const mode of ['slump', 'tile', 'split'] as const) expect(sanitizeSettings({ mode }).press).toBe(mode);
     // another tab keeps the kind last picked

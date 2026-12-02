@@ -23,7 +23,7 @@ export interface FoundPlane {
   spinDeg: number;
   /** where the plane goes along the axis, % of the spun piece's extent */
   pct: number;
-  /** the deeper catch of the two halves there, mm */
+  /** the deeper catch of the two halves there, mm (the job adds the bottom's and the top's) */
   depthMm: number;
 }
 

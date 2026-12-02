@@ -1,7 +1,7 @@
 {
   "name": "Cast Builder",
   "short_name": "Cast Builder",
-  "description": "Slip-casting molds from a ready STL: a master positive, pour boxes for silicone, a slump mold and its punch.",
+  "description": "Slip-casting and press-molding tooling from a ready STL: a master positive, pour boxes for silicone, a slump mold with its punch, a tile mold and a split mold.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

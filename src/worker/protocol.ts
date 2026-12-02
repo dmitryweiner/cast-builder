@@ -29,7 +29,7 @@ export interface ToolingJob {
   resolution: number;
   mouth: MouthChoice;
   plug: PlugChoice;
-  /** the plane of a split mold */
+  /** the planes of a split mold: the halves', the bottom's and the top's */
   split: SplitChoice;
 }
 

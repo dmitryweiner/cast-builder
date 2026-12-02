@@ -2,7 +2,7 @@
 //
 // A filled hollow piece (geo/solidify.ts) has its lid at the rim's lowest
 // point — the troughs of a wavy rim; the crests stand over it as bare wall.
-// The two halves are built from the hull of the piece seen along the pull,
+// The parts are built from the hull of the piece seen along each pull,
 // and over the lid that hull is the mouth itself: a shell from it would fill
 // the mouth and hold a crest from inside as well as outside. So the mold is
 // cut by one solid, read in polar coordinates round the axis by rays from

@@ -6,7 +6,7 @@
 and ASCII STL are read; the units are taken as millimetres. The model must
 be a closed solid — an STL with holes or loose edges is refused with a
 reason; repair it where it came from. **📄** in the top bar takes the
-model away: the view invites a new one, its turn, mouth, plug and plane go
+model away: the view invites a new one, its turn, mouth, plug and planes go
 back to their defaults; the mode and the parameters stay.
 
 The panel is on the left of the view from 1024 px wide; narrower it is a
@@ -425,10 +425,11 @@ step. The steps last until the page is reloaded.
 ## What is remembered
 
 The project is saved in the browser on every change and comes back on the
-next visit: the model itself, its turn, mouth, plug and split plane, and
+next visit: the model itself, its turn, mouth, plug and split planes (the
+bottom and the top among them), and
 the mode, the kind of press mold, the parameters, the parting choice, the
 detail and the layout on the bed. A newly opened model starts from the
-default turn, mouth, plug and plane. The other
+default turn, mouth, plug and planes. The other
 settings stay as they were.
 
 The browser keeps a few megabytes for every app on the same site. A model
@@ -443,7 +444,7 @@ model (`vase.cast-builder.json`; `cast-builder.json` with no model): the
 mode and the kind of press mold, the parameters, the parting choice, the
 detail and the layout on the bed — a recipe for any model, kept next to the
 STL or taken to another computer. The model, its turn, mouth, plug and
-plane, and the language are not in it.
+planes, and the language are not in it.
 
 **📂** opens such a file, or drop it on the view (an STL dropped there opens
 a model as before). Its settings replace the ones in hand, the mode

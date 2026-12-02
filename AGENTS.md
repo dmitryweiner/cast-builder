@@ -5,9 +5,10 @@ tooling for a ready STL: a master positive with a pouring collar, printed
 pour boxes for silicone (one per part of a plaster mold the app designs
 itself), a dished slump mold with its punch, and press molds with no punch:
 a tile mold for a flat plate with relief and a split mold of printed shells
-(two halves, a bottom and a top if asked) for a piece that is not round. TypeScript + Vite, no
-framework, Three.js for the view, manifold-3d (WASM) for the boolean
-operations in a worker. Tests on Vitest (node and jsdom) and a Playwright
+(two halves, a bottom and a top if asked) for a piece that is not round.
+The settings go to a JSON file and back. TypeScript + Vite, no framework,
+Three.js for the view, manifold-3d (WASM) for the boolean operations in a
+worker. Tests on Vitest (node and jsdom) and a Playwright
 smoke. UI in English and Russian. Deployed to GitHub Pages.
 
 It was split out of [clayform](https://github.com/dmitryweiner/clayform),
@@ -94,11 +95,12 @@ Regenerate them only on purpose.
   list of the build (the worker chunk and its WASM included); a new worker
   takes over at once (`skipWaiting`), phones never close a page.
 - `src/app.ts` — DOM wiring: the model in, the panel, previews and exports
-  through the worker, downloads.
+  through the worker, downloads, the settings file (📂 ⬇️, a `.json` dropped).
 - `src/state.ts` — `Settings` (the user's habits; `press` the kind the press
-  tab opens on; not the language) and `Setup` (the model in hand: orientation, mouth, plug,
-  the split plane), with their sanitizers; `resetSettings` (all but the
-  mode); `ModelRef` (the model by reference: its JSON is its id) and
+  tab opens on; not the language) and `Setup` (the model in hand:
+  orientation, mouth, plug, the split planes — the upright one, the
+  bottom's and the top's), with their sanitizers; `resetSettings` (all but
+  the mode); `ModelRef` (the model by reference: its JSON is its id) and
   `Project` (what undo goes over: the settings, the setup, the model).
 - `src/settingsFile.ts` — the settings as a JSON file (maker-kit's
   `core/projectFile` wrapper, `state.settings`): the settings only, never
@@ -231,7 +233,8 @@ Regenerate them only on purpose.
 - `plans/PLAN-TILE-CUT.md` — the tile mold cut in two: a base and a frame
   held by a skirt.
 - `plans/PLAN-SPLIT-PARTS-FILE.md` — the settings in a JSON file; the
-  split mold in parts (two sides, a bottom, a top).
+  split mold in parts (two sides, a bottom, a top); done 2026-12-02, the
+  results and timings in it.
 - The move onto maker-kit (M2) and 📄 New after it (a blank project, the
   model in the history by reference), then onto v0.4.1 (its K7: csg, the
   thread, the message list, the job guard, the storage banner, the offline

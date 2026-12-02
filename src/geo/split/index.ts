@@ -1,6 +1,7 @@
-// A split press mold: two shells parted by a plane, no punch. The clay is
-// pressed into each half and evened by the fingers, cut flush with the land
-// and the rim; the clay halves are taken out and joined by hand.
+// A split press mold: shells parted by planes, no punch — two halves, a
+// bottom and a top (parts.ts). The clay is pressed into each part and evened
+// by the fingers, cut flush with the land and the rim; the clay pieces are
+// taken out and joined by hand.
 //
 // A half is built in the world frame of the piece (filled and scaled): the
 // slab of its shell (shell.ts) on the release check's grid, cut to the

@@ -25,7 +25,8 @@ import { BED_GAP_MAX_MM, BED_GAP_MIN_MM, BED_GAP_MM, BED_PLACES } from './geo/la
  *  bath   — pour boxes for silicone, one per part of the plaster mold;
  *  slump  — the dished slump mold and its punch;
  *  tile   — a one-part press mold for a flat plate with relief;
- *  split  — a two-part press mold, shells parted by a plane, no punch.
+ *  split  — a split press mold of shells, no punch: two halves parted by a
+ *           plane, with an upright one a bottom and a top if asked.
  */
 export const MODES = ['master', 'bath', 'slump', 'tile', 'split'] as const;
 export type Mode = (typeof MODES)[number];

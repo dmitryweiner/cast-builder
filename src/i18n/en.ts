@@ -9,7 +9,8 @@ import { kitEn } from 'maker-kit/i18n/index';
 export const en = {
   ...kitEn,
   title: 'Cast Builder',
-  description: 'Slip-casting molds from a ready STL: a master positive, pour boxes for silicone, a slump mold and its punch.',
+  description:
+    'Slip-casting and press-molding tooling from a ready STL: a master positive, pour boxes for silicone, a slump mold with its punch, a tile mold and a split mold.',
   tagline: 'molds from a ready STL',
   source: 'Source code',
   clayform: 'Design a piece in Clayform',

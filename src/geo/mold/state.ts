@@ -34,7 +34,7 @@ export interface MoldState {
   threadFitMm: number;
   /** the lugs' holes threaded for the printed screws; off — plain, for a steel M10 bolt and a nut */
   threadedLugs: boolean;
-  /** how deep a press mold without a punch (tile, two halves) may catch the piece, mm (geo/release.ts) */
+  /** how deep a press mold without a punch (tile, split) may catch the piece, mm (geo/release.ts) */
   allowedCatchMm: number;
   /** the land round a tile mold's cavity, mm: a scraper rides on it */
   tileLandMm: number;
