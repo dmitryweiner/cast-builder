@@ -4,7 +4,8 @@ import type { CsgApi } from 'maker-kit/csg/manifold';
 import { CsgScope, fromManifold, initCSG, toManifold } from 'maker-kit/csg/manifold';
 import { solidify } from '../solidify';
 import { castRays, releaseDepth } from '../release';
-import { wavyVase } from '../testing';
+import type { Band } from '../release';
+import { drilledBody, footedBody, wavyVase } from '../testing';
 import { validateMesh } from 'maker-kit/3d/validate';
 import { rimCut } from './rim';
 import { buildHalf } from './index';
@@ -87,6 +88,83 @@ describe('buildHalf', () => {
       expect(polar(-30, 31.5, 55.5)).toBe(0);
       // inside the crest
       expect(polar(30, 20, 60)).toBe(0);
+    } finally {
+      scope.dispose();
+    }
+  });
+});
+
+describe('buildHalf in a band', () => {
+  /** The piece's sides in the band and the part over or under it, the way the worker builds them. */
+  function parts(
+    scope: CsgScope,
+    mesh: { positions: Float32Array; indices: Uint32Array },
+    band: Band,
+    cap: { plane: number; side: 1 | -1 },
+  ) {
+    const piece = scope.keep(toManifold(csg, mesh, { merge: true }));
+    const sides = castRays(mesh, 0, 0.5, LAND);
+    const across = castRays(mesh, 2, 0.5, LAND);
+    const options = { wallMm: WALL, landMm: LAND, cutter: null };
+    return {
+      piece,
+      a: buildHalf(csg, scope, piece, sides, { ...options, plane: 0, side: -1, band }),
+      b: buildHalf(csg, scope, piece, sides, { ...options, plane: 0, side: 1, band }),
+      cap: buildHalf(csg, scope, piece, across, { ...options, ...cap }),
+    };
+  }
+
+  /** Closed, one piece, off the piece and off each other. */
+  function apart(scope: CsgScope, piece: Manifold, solids: Manifold[]): void {
+    for (const solid of solids) {
+      expect(validateMesh(fromManifold(solid)).watertight).toBe(true);
+      expect(solid.decompose().map((part) => scope.keep(part))).toHaveLength(1);
+      expect(scope.keep(solid.intersect(piece)).volume()).toBeLessThan(1);
+    }
+    for (let i = 0; i < solids.length; i++)
+      for (let j = i + 1; j < solids.length; j++)
+        expect(scope.keep(solids[i].intersect(solids[j])).volume(), `${i} ${j}`).toBeLessThan(1e-3);
+  }
+
+  it('a footed body over a bottom: the sides end at its plane in a flange, the bottom under it', () => {
+    const scope = new CsgScope();
+    try {
+      const zb = 8;
+      const { piece, a, b, cap } = parts(scope, footedBody(csg), { lo: zb, hi: Infinity }, { plane: zb, side: -1 });
+      apart(scope, piece, [a, b, cap]);
+      for (const side of [a, b]) expect(side.boundingBox().min[2]).toBeCloseTo(zb, 3);
+      expect(cap.boundingBox().max[2]).toBeCloseTo(zb, 3);
+      // the shell behind the body at mid-height, as without a band
+      expect(at(scope, b, 31.5, 0, 30)).toBeGreaterThan(0);
+      expect(at(scope, b, 30 + WALL + 1.5, 0, 30)).toBe(0);
+      // the flange in the bottom's plane: past the shell's back, the land wide, twice the wall thick
+      expect(at(scope, b, 36, 10, zb + 1)).toBeGreaterThan(0);
+      expect(at(scope, b, 36, 10, zb + 2 * WALL - 0.5)).toBeGreaterThan(0);
+      expect(at(scope, b, 36, 10, zb + 2 * WALL + 1)).toBe(0);
+      expect(at(scope, b, 30 + LAND - 1, 0, zb + 1)).toBeGreaterThan(0);
+      expect(at(scope, b, 30 + LAND + 1, 0, zb + 1)).toBe(0);
+      expect(at(scope, a, -36, 10, zb + 1)).toBeGreaterThan(0);
+      // the bottom takes the recess
+      expect(at(scope, cap, 0, 0, 2)).toBeGreaterThan(0);
+    } finally {
+      scope.dispose();
+    }
+  });
+
+  it('a drilled body under a top: the sides end under its plane in a flange, the top over it', () => {
+    const scope = new CsgScope();
+    try {
+      const zt = 40;
+      const { piece, a, b, cap } = parts(scope, drilledBody(csg), { lo: -Infinity, hi: zt }, { plane: zt, side: 1 });
+      apart(scope, piece, [a, b, cap]);
+      for (const side of [a, b]) expect(side.boundingBox().max[2]).toBeCloseTo(zt, 3);
+      expect(cap.boundingBox().min[2]).toBeCloseTo(zt, 3);
+      // the flange under the top's plane reaches 42, the shell's back about 33
+      expect(at(scope, b, 36, 10, zt - 1)).toBeGreaterThan(0);
+      expect(at(scope, b, 36, 10, zt - 2 * WALL - 1)).toBe(0);
+      // the top lines the hole: a shell the wall thick over its floor, not a plug
+      expect(at(scope, cap, 12, 0, 46)).toBeGreaterThan(0);
+      expect(at(scope, cap, 12, 0, 55)).toBe(0);
     } finally {
       scope.dispose();
     }

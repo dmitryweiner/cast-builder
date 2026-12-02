@@ -19,12 +19,14 @@ import { PAD, SCREW, threadPoints } from '../geo/thread';
 import type { SurfaceMesh } from 'maker-kit/3d/mesh';
 import { mergeMeshes, translateMesh, turnOver } from '../geo/surface';
 import { validateMesh, assessExport } from 'maker-kit/3d/validate';
-import type { Axis, RayMesh } from '../geo/release';
+import type { Axis, RayGrid, RayMesh } from '../geo/release';
 import type { RimCut } from '../geo/split/rim';
 import { rimCut } from '../geo/split/rim';
 import { findPlane } from '../geo/split/find';
 import { turnForPrint } from '../geo/split/shell';
 import { buildHalf } from '../geo/split';
+import type { SplitPartId } from '../geo/split/parts';
+import { splitPartIds, splitParts } from '../geo/split/parts';
 import { meshNormals } from 'maker-kit/3d/mesh';
 import { castRays, releaseCell, releaseDepth } from '../geo/release';
 import { buildTileMold, buildTileParts, tileCutZ, TILE_PROUD_MM } from '../geo/tile';
@@ -303,12 +305,6 @@ function slumpJob(csg: CsgApi, job: ToolingJob, onProgress: (progress: JobProgre
 
 const SPLIT_AXIS: Record<SplitChoice['axis'], Axis> = { x: 0, y: 1, z: 2 };
 
-/**
- * The split mold: the piece filled and scaled, cut by the plane; for each
- * half (A on the − side, B on the + side) the release check along its pull
- * and the shell. An open piece's mold ends at its rim and keeps out of its
- * mouth. A catch too deep blocks the download; the halves are still shown.
- */
 /** A split mold's piece: filled, scaled, its rim read. */
 interface SplitPiece {
   piece: Manifold;
@@ -342,10 +338,17 @@ function splitPiece(csg: CsgApi, scope: CsgScope, job: ToolingJob, info: JobInfo
   return { piece, mesh, rim, shrink };
 }
 
+/**
+ * The split mold: the piece filled and scaled; its parts (geo/split/parts) —
+ * two sides parted by the plane, a bottom and a top if asked — each checked
+ * along its pull and built as a shell. An open piece's mold ends at its rim
+ * and keeps out of its mouth. A catch too deep blocks the download; the
+ * parts are still shown.
+ */
 function splitJob(csg: CsgApi, job: ToolingJob, onProgress: (progress: JobProgress) => void): JobResult {
   const exporting = job.kind === 'export';
   const info = emptyInfo();
-  const progress = new Progress(onProgress, exporting ? 5 : 4);
+  const progress = new Progress(onProgress, 2 + splitPartIds(job.split).length + (exporting ? 1 : 0));
   const scope = new CsgScope();
   try {
     progress.next({ code: 'progress.model' });
@@ -353,29 +356,30 @@ function splitJob(csg: CsgApi, job: ToolingJob, onProgress: (progress: JobProgre
     if (!prepared) return { parts: [], info };
     const { piece, mesh, rim, shrink } = prepared;
     const box = piece.boundingBox();
-    const axis = SPLIT_AXIS[job.split.axis];
-    const plane = box.min[axis] + ((box.max[axis] - box.min[axis]) * job.split.pct) / 100;
+    let plan = splitParts(job.split, box);
+    const top = plan.find((planned) => planned.id === 'split-top');
+    if (top && rim && top.plane >= rim.lidZ) {
+      // over the lid the mold is cut away round the rim and inside the mouth: nothing is left for a top to hold
+      plan = plan.filter((planned) => planned !== top);
+      const pct = Math.floor(((rim.lidZ - box.min[2]) / (box.max[2] - box.min[2])) * 100);
+      info.blocking.push({ code: 'split.topOverRim', params: { pct: String(pct) } });
+    }
 
     progress.next({ code: 'progress.release' });
-    const { bathWallMm: wallMm, splitLandMm: landMm } = job.mold;
+    const { bathWallMm: wallMm, splitLandMm: landMm, allowedCatchMm: limit } = job.mold;
     const cell = releaseCell(largestExtent(mesh.positions), exporting);
-    const rays = castRays(mesh, axis, cell, landMm + cell);
-    const halves = [
-      { id: 'split-A', half: 'A', side: -1 },
-      { id: 'split-B', half: 'B', side: 1 },
-    ] as const;
-    for (const { id, half, side } of halves) {
-      const release = releaseDepth(rays, {
-        plane,
-        side,
-        ...(rim ? { cut: (x, y, z) => rim.unchecked(x, y, z) || rim.contains(x, y, z) } : {}),
-      });
+    // the sides' rays along the plane's axis, the bottom's and the top's along z: each cast once
+    const grids = new Map<Axis, RayGrid>();
+    const rays = (axis: Axis): RayGrid => {
+      const cast = grids.get(axis) ?? castRays(mesh, axis, cell, landMm + cell);
+      grids.set(axis, cast);
+      return cast;
+    };
+    const cut = rim ? (x: number, y: number, z: number): boolean => rim.unchecked(x, y, z) || rim.contains(x, y, z) : null;
+    for (const { id, axis, side, plane, band } of plan) {
+      const release = releaseDepth(rays(axis), { plane, side, ...(cut ? { cut } : {}), ...(band ? { band } : {}) });
       info.catches.push({ id, depthMm: release.depthMm, at: release.at });
-      const limit = job.mold.allowedCatchMm;
-      if (release.depthMm > limit && release.at) {
-        const params = { half, mm: release.depthMm.toFixed(1), limit: limit.toFixed(1), z: (release.at[2] / shrink).toFixed(0) };
-        info.blocking.push({ code: 'split.catch', params });
-      }
+      if (release.depthMm > limit && release.at) info.blocking.push(splitCatch(id, release.depthMm, limit, release.at[2] / shrink));
     }
 
     // the cutter reaches past the land on every side
@@ -383,9 +387,9 @@ function splitJob(csg: CsgApi, job: ToolingJob, onProgress: (progress: JobProgre
     const cutter = rim
       ? scope.keep(csg.Manifold.union(rim.meshes(reach, box.max[2] + landMm).map((section) => scope.keep(toManifold(csg, section)))))
       : null;
-    const parts = halves.map(({ id, side }, i) => {
-      progress.next({ code: 'progress.split', params: { i: i + 1, n: halves.length } });
-      const built = fromManifold(buildHalf(csg, scope, piece, rays, { plane, side, wallMm, landMm, cutter }));
+    const parts = plan.map(({ id, axis, side, plane, band }, i) => {
+      progress.next({ code: 'progress.split', params: { i: i + 1, n: plan.length } });
+      const built = fromManifold(buildHalf(csg, scope, piece, rays(axis), { plane, side, wallMm, landMm, cutter, band }));
       const turned = turnForPrint(built, axis, side);
       return { id, mesh: { ...turned, normals: meshNormals(turned.positions, turned.indices) } };
     });
@@ -394,6 +398,14 @@ function splitJob(csg: CsgApi, job: ToolingJob, onProgress: (progress: JobProgre
   } finally {
     scope.dispose();
   }
+}
+
+/** What keeps a part on the clay: a side names its half, the bottom and the top their own message. `zMm` — of the model, not scaled. */
+function splitCatch(id: SplitPartId, depthMm: number, limitMm: number, zMm: number): Message {
+  const params = { mm: depthMm.toFixed(1), limit: limitMm.toFixed(1), z: zMm.toFixed(0) };
+  if (id === 'split-bottom') return { code: 'split.catchBottom', params };
+  if (id === 'split-top') return { code: 'split.catchTop', params };
+  return { code: 'split.catch', params: { half: id === 'split-A' ? 'A' : 'B', ...params } };
 }
 
 /** "Find": the plane along the user's axis (and the spin, for an upright one) with the shallowest catch. */

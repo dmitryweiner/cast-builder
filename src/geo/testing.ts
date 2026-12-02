@@ -78,16 +78,17 @@ export function footedBody(csg: CsgApi): IndexedMesh {
 }
 
 /**
- * A ball 30 mm in radius on z = 0 with a dimple in its top, as an apple's:
- * a ball 10 mm in radius about z = 62 taken out — from z = 52 up to its rim at
- * z = 58.5. Split upright, the dimple holds the sides; a top part takes it.
+ * A cylinder 30 mm in radius, 60 mm high, with a blind hole 4 mm in radius
+ * drilled 15 mm down into its top, 12 mm off the axis — off it, so it is no
+ * mouth to fill (a dimple round the axis would be). Placed: the axis is z, the
+ * bottom on z = 0. Split upright, the hole holds the + side; a top part takes it.
  */
-export function dimpledBall(csg: CsgApi): IndexedMesh {
+export function drilledBody(csg: CsgApi): IndexedMesh {
   const scope = new CsgScope();
   try {
-    const ball = scope.keep(csg.Manifold.sphere(30, 192).translate([0, 0, 30]));
-    const dimple = scope.keep(csg.Manifold.sphere(10, 96).translate([0, 0, 62]));
-    return fromManifold(scope.keep(ball.subtract(dimple)));
+    const body = scope.keep(csg.Manifold.cylinder(60, 30, 30, 192));
+    const hole = scope.keep(scope.keep(csg.Manifold.cylinder(16, 4, 4, 64)).translate([12, 0, 45]));
+    return fromManifold(scope.keep(body.subtract(hole)));
   } finally {
     scope.dispose();
   }

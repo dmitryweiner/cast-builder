@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CsgApi } from 'maker-kit/csg/manifold';
 import { CsgScope, fromManifold, initCSG } from 'maker-kit/csg/manifold';
 import { castRays, releaseDepth, reachOf } from './release';
-import { dimpledBall, fixture, footedBody } from './testing';
+import { drilledBody, fixture, footedBody } from './testing';
 
 let csg: CsgApi;
 beforeAll(async () => {
@@ -105,15 +105,16 @@ describe('releaseDepth in a band: a side part between a bottom and a top', () =>
     expect(releaseDepth(castRays(body, 2, 0.5), { plane: 6, side: -1 }).depthMm).toBe(0);
   });
 
-  it('a dimple in the top holds the upright halves; under the top’s plane they release, the top comes off up', () => {
-    const ball = dimpledBall(csg);
-    const rays = castRays(ball, 0, 0.5);
-    for (const side of [-1, 1] as const) {
-      expect(releaseDepth(rays, { plane: 0, side }).depthMm, `${side}`).toBeGreaterThan(3);
-      expect(releaseDepth(rays, { plane: 0, side }).at?.[2]).toBeGreaterThan(52);
-      expect(releaseDepth(rays, { plane: 0, side, band: { lo: -Infinity, hi: 50 } }).depthMm, `${side}`).toBe(0);
-    }
-    expect(releaseDepth(castRays(ball, 2, 0.5), { plane: 50, side: 1 }).depthMm).toBe(0);
+  it('a hole drilled into the top holds the upright half it is in; under the top’s plane it releases, the top comes off up', () => {
+    const body = drilledBody(csg);
+    const rays = castRays(body, 0, 0.5);
+    // the hole is on the + side: the mold in it has the body further along +x
+    const held = releaseDepth(rays, { plane: 0, side: 1 });
+    expect(held.depthMm).toBeGreaterThan(3);
+    expect(held.at?.[2]).toBeGreaterThan(45);
+    expect(releaseDepth(rays, { plane: 0, side: -1 }).depthMm).toBe(0);
+    expect(releaseDepth(rays, { plane: 0, side: 1, band: { lo: -Infinity, hi: 40 } }).depthMm).toBe(0);
+    expect(releaseDepth(castRays(body, 2, 0.5), { plane: 40, side: 1 }).depthMm).toBe(0);
   });
 
   it('a band is across the rays: rays along z have none', () => {

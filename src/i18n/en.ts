@@ -199,6 +199,11 @@ export const en = {
     'The back of the tile is not flat: the mold catches {mm} mm deep at the rim (allowed {limit} mm). The back lies down, the face up — turn the model over if its face is down.',
   'split.catch':
     'Half {half} will not come off: the piece catches {mm} mm deep (allowed {limit} mm) at {z} mm of the height. Move the plane, spin the model or press Find.',
+  'split.catchBottom':
+    'The bottom will not come off: the piece catches {mm} mm deep (allowed {limit} mm) at {z} mm of the height. Move its plane or turn it off.',
+  'split.catchTop':
+    'The top will not come off: the piece catches {mm} mm deep (allowed {limit} mm) at {z} mm of the height. Move its plane or turn it off.',
+  'split.topOverRim': 'The top starts over the rim: there is nothing for it to hold. Set its plane under {pct} % or turn it off.',
 
   'progress.loading': 'loading the boolean operations module',
   'progress.model': 'preparing the model',
@@ -212,7 +217,7 @@ export const en = {
   'progress.part': 'part {i} of {n}',
   'progress.release': 'undercut check',
   'progress.tile': 'tile mold',
-  'progress.split': 'half {i} of {n}',
+  'progress.split': 'part {i} of {n}',
   'progress.find': 'looking for the plane: {i} of {n}',
   'progress.export': 'building…',
 
