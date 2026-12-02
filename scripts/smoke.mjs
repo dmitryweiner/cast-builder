@@ -4,7 +4,8 @@
 // stops with their sizes named, a slump mold for steel bolts (plain holes,
 // stops only), the parts laid out on the bed and pour boxes in one file, a
 // keychain's tile mold (refused face down) and cut in two, a hollow cup in a mold of two
-// halves (a file each or one, Find, the press kind remembered), the
+// halves (a file each or one, Find, the press kind remembered) and with a
+// bottom and a top (four parts; none across Z), the
 // project kept over a reload and Reset, the settings saved to a file and
 // opened back (📂 and a drop; a foreign file refused; one undo step),
 // Clayform's printable teapot, lid and "lid alongside" file, real downloads,
@@ -486,6 +487,52 @@ await app.run(
       await parts(page, 2);
       await context.close();
     });
+
+    await app.step(
+      'a hollow cup in a split mold with a bottom and a top: four parts, a file each or one; across Z no rows for them',
+      async () => {
+        const { page, context } = await app.open();
+        await page.setInputFiles('#fileInput', fixture('cup-hollow'));
+        await page.click('#tabSlump');
+        await page.selectOption('#mold_press', 'split');
+        await parts(page, 2);
+        check(!(await page.locator('#split_bottomPct').isVisible()), 'the bottom’s plane is offered with no bottom');
+        await page.check('#split_bottom');
+        await parts(page, 3);
+        check((await page.locator('#split_bottomPct').inputValue()) === '10', 'the bottom’s plane is not at 10 %');
+        await page.check('#split_top');
+        const listed = await parts(page, 4);
+        check(listed[2].startsWith('Bottom') && listed[3].startsWith('Top'), `parts: ${listed.join(' | ')}`);
+        const note = await page.locator('#schemeNote').textContent();
+        check(note.includes('bottom: 0.0 mm') && note.includes('top: 0.0 mm'), `undercuts: ${note}`);
+        check((await page.locator('#messages .message.bad').count()) === 0, 'a clean cup is refused');
+        const downloads = [];
+        page.on('download', (download) => downloads.push(download));
+        const exported = async (count) => {
+          await page.click('#exportBtn');
+          await page.waitForFunction(() => !document.querySelector('#exportBtn')?.disabled, null, { timeout: 120000 });
+          for (let i = 0; i < 40 && downloads.length < count; i++) await page.waitForTimeout(100);
+          await page.waitForTimeout(500);
+        };
+        await exported(4);
+        const names = downloads.map((download) => download.suggestedFilename());
+        check(names.join() === ['A', 'B', 'bottom', 'top'].map((id) => `cup-hollow-split-${id}.stl`).join(), `files: ${names.join()}`);
+        for (const download of downloads)
+          check(stlBodies(readFileSync(await download.path())) === 1, `${download.suggestedFilename()} is not one piece`);
+        await page.check('#bed_oneFile');
+        downloads.length = 0;
+        await exported(1);
+        check(downloads.length === 1 && downloads[0].suggestedFilename() === 'cup-hollow-split.stl', 'not one file');
+        check(stlBodies(readFileSync(await downloads[0].path())) === 4, 'the one file is not four parts');
+        await page.selectOption('#split_axis', 'z');
+        await parts(page, 2);
+        check(
+          !(await page.locator('#split_bottom').isVisible()) && !(await page.locator('#split_top').isVisible()),
+          'rows for a bottom across Z',
+        );
+        await context.close();
+      },
+    );
 
     await app.step("Clayform's printable files: the teapot fills, the lid asks to be turned, two pieces are refused", async () => {
       const { page, context } = await app.open();

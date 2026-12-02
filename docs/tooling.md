@@ -127,8 +127,8 @@ than the rim. If it does not fit, the mold keeps a collar and says so.
 
 Molds the clay is pressed into by hand, all under one tab with a switch of
 their **kind**: a **bowl with a punch** (the slump mold below), a **tile**
-(a one-part mold for a flat plate with relief) and **two halves** (a mold
-for a piece that is not round). The tab opens on the kind last picked.
+(a one-part mold for a flat plate with relief) and a **split mold** (two
+halves, a bottom and a top for a piece that is not round). The tab opens on the kind last picked.
 
 ## Slump mold
 
@@ -316,12 +316,14 @@ file when **On the bed** asks for it.
 | Skirt fit        | 0.1–0.6 mm | 0.2     | the gap between the skirt and the base |
 | Key              | on / off   | on      | a lobe on the outline: one way only    |
 
-## Two halves
+## Split mold
 
 A mold for a piece that is not a body of revolution — a deformed ball, an
-asymmetric vase: two halves parted by a plane, no punch. Press the clay into
-each half and even it with the fingers, cut it flush with the land and the
-rim; take the halves out leather-hard and join them, scored and slipped.
+asymmetric vase: two halves parted by a plane, with a bottom and a top if
+asked, no punch. Press the clay into each part and even it with the fingers,
+cut it flush with the land and the rim; take the pieces out leather-hard and
+join them, scored and slipped. The parts do not go together: each one is
+pressed on its own.
 
 The plane is square to the **axis** picked — X or Y part the piece upright,
 Z across its height — at the **position** set in % of the piece's size along
@@ -336,9 +338,24 @@ supports in the slicer. A hollow piece is filled first: the mold sees only
 its outside. An open piece's mold ends at its rim — a wavy one too — and
 keeps out of its mouth: cut the clay along the mold's edge.
 
-The two halves must come off (see [Undercuts](#undercuts)); the panel names
+**Bottom** and **Top** (for an upright plane, X or Y) add a part under the
+halves, taken off downwards, and one over them, taken off upwards, each at
+its own **plane** in % of the piece's height (the bottom 2–45 %, by default
+10; the top 55–98 %, by default 90). The halves then run between the two
+planes. A bottom takes what the halves cannot: a foot ring, a recess under
+the piece; a top — a closed top with a hollow or a hole in it off the axis.
+At each plane the halves have a flange as wide as the land, twice the wall
+thick, as the bottom and the top have theirs: the clay is cut flush with it.
+The bottom is printed as it stands, its back on the bed; the top is turned
+over. On an open piece a top over the rim has nothing to hold and is
+refused: set its plane under the rim. With the plane across Z the two
+halves already are a bottom and a top, and the rows are not offered.
+
+Every part must come off (see [Undercuts](#undercuts)); the panel names
 the depth of each. **Find the plane** looks for the position, and for an
-upright plane the spin, with the shallowest undercut and sets them; it takes
+upright plane the spin, with the shallowest undercut and sets them — for the
+halves between the bottom and the top, whose planes stay where they are (the
+depth it says is the deepest of every part); it takes
 a few seconds, up to a quarter of a minute for a large model (a bar over the
 view shows how far it is). The mold copies
 the piece with its undercuts — a plane is a compromise for a piece with
@@ -347,15 +364,19 @@ waves across it, and the allowed undercut says how much of one is taken.
 | Parameter        | Range     | Default | What it does                                   |
 | ---------------- | --------- | ------- | ---------------------------------------------- |
 | Shrinkage        | 0–30 %    | 12      | the piece grows by it                          |
-| Wall             | 1.2–12 mm | 3       | the shell of each half; the land is twice that |
-| Allowed undercut | 0–6 mm    | 1       | how deep the piece may catch a half            |
+| Wall             | 1.2–12 mm | 3       | the shell of each part; the land is twice that |
+| Allowed undercut | 0–6 mm    | 1       | how deep the piece may catch a part            |
 | Land             | 2–30 mm   | 12      | the flange round the cavity in the plane       |
 | Plane across     | X, Y, Z   | X       | the axis the parting plane is square to        |
 | Plane at         | 5–95 %    | 50      | where the plane cuts the piece                 |
+| Bottom           | on / off  | off     | a part under the halves, taken off downwards   |
+| Bottom plane     | 2–45 %    | 10      | where the bottom parts, % of the height        |
+| Top              | on / off  | off     | a part over the halves, taken off upwards      |
+| Top plane        | 55–98 %   | 90      | where the top parts, % of the height           |
 
 ### Undercuts
 
-A tile mold and the halves have no punch to push them off: the piece must
+A tile mold and a split mold have no punch to push them off: the piece must
 leave them along their pull. The app measures **how deep** the piece holds
 a mold, in mm — the mold that would run into the clay on its way off, and
 how far that is from the clay. A gentle wave lets a slab go; a bulge over
@@ -363,7 +384,7 @@ the parting plane holds it. Leather-hard clay bends a few millimetres, soft
 clay tears: the **allowed undercut** is yours. Deeper than that, the export
 is blocked and the panel says where the catch is. Catches under about a
 millimetre and a half (a cell of the check) are not seen; over the rim of
-an open piece the halves are not checked — the clay is cut along their edge.
+an open piece the parts are not checked — the clay is cut along their edge.
 
 ## Export
 
@@ -373,16 +394,16 @@ builds the parts at full detail, checks each mesh (closed, normals out) and
 downloads them, named after the model: the master and pour boxes one STL per
 part (`teapot-bath-half-A.stl`), the slump mold one STL with the punch, the
 screws and the stops (`teapot-slump.stl`), the tile mold one STL
-(`keychain-tile.stl`; cut in two, a file each part), the two halves one STL each (`vase-split-A.stl`).
+(`keychain-tile.stl`; cut in two, a file each part), a split mold one STL per part (`vase-split-A.stl`, `vase-split-bottom.stl`).
 A bar over the view shows the export's stages; a preview that takes longer
 than a moment shows a bar too.
 
-**On the bed** (pour boxes, the slump mold, the two halves and a tile mold
+**On the bed** (pour boxes, the slump mold, a split mold and a tile mold
 cut in two) says how the parts lie in that STL:
 
 | Parameter       | Choices                            | Default | What it does                                                                                                               |
 | --------------- | ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| All in one file | on / off                           | off     | pour boxes and halves: one STL with every part (`teapot-bath.stl`, `vase-split.stl`) instead of a file each                |
+| All in one file | on / off                           | off     | pour boxes and split molds: one STL with every part (`teapot-bath.stl`, `vase-split.stl`) instead of a file each           |
 | Layout          | auto, in a row, one behind another | auto    | rows along x, the rows one behind another along y; auto breaks the parts into rows so that the longer side is the shortest |
 | Gap             | 2–50 mm                            | 15      | between the parts                                                                                                          |
 
