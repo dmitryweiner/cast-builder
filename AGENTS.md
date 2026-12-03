@@ -169,7 +169,8 @@ Regenerate them only on purpose.
   `mold_slab`, `mold_slab_n` its exact field, `model_spin_v90`;
   `screws.ts` the clamps, the thread, its fit, the print boxes with the
   sizes they print; `bed.ts` the layout on the bed and `inOneFile`;
-  `press.ts` the press kind, the allowed undercut, the split plane, the
+  `press.ts` the press kind, the slump mold's vents (in the punch, the
+  mold or both; one size), the allowed undercut, the split plane, the
   bottom and the top (upright planes only), the undercuts found; `messages.ts` the panel's one list of messages — a
   failed job and what blocks the download in red, then the warnings — for
   maker-kit's `ui/messageList`). The rest of the page is maker-kit's: the sheet

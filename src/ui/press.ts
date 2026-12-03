@@ -27,6 +27,9 @@ import {
   TILE_CUT_PCT_MIN,
   TILE_FIT_MAX_MM,
   TILE_FIT_MIN_MM,
+  VENT_MAX_MM,
+  VENT_MIN_MM,
+  VENT_PLACES,
 } from '../geo/mold/state';
 import { lowerFirst, t, tDynamic } from '../i18n';
 import type { Key } from '../i18n';
@@ -133,7 +136,40 @@ export const splitLand: Control<Settings, Key> = {
   set: (s, value) => ({ ...s, mold: { ...s.mold, splitLandMm: value } }),
 };
 
-export const pressControls: readonly Control<Settings, Key>[] = [pressKind, allowedCatch, tileLand, ...tileCutControls, splitLand];
+/** The slump mold's vents: where they are — the punch, the mold, both — and one size for whichever there are. */
+export const ventControls: readonly Control<Settings, Key>[] = [
+  {
+    kind: 'select',
+    key: 'ventAt',
+    label: 'ctl.ventAt',
+    hint: 'ctl.ventAt.hint',
+    options: VENT_PLACES.map((value) => ({ value, label: `ctl.ventAt.${value}` })),
+    when: (s) => s.mode === 'slump',
+    get: (s) => s.mold.ventAt,
+    set: (s, value) => ({ ...s, mold: { ...s.mold, ventAt: VENT_PLACES.find((place) => place === value) ?? s.mold.ventAt } }),
+  },
+  {
+    kind: 'range',
+    key: 'vent',
+    label: 'ctl.vent',
+    hint: 'ctl.vent.hint',
+    min: VENT_MIN_MM,
+    max: VENT_MAX_MM,
+    step: 0.5,
+    when: (s) => s.mode === 'slump',
+    get: (s) => s.mold.ventMm,
+    set: (s, value) => ({ ...s, mold: { ...s.mold, ventMm: value } }),
+  },
+];
+
+export const pressControls: readonly Control<Settings, Key>[] = [
+  pressKind,
+  allowedCatch,
+  tileLand,
+  ...tileCutControls,
+  splitLand,
+  ...ventControls,
+];
 
 const upright = (s: Setup): boolean => s.split.axis !== 'z';
 

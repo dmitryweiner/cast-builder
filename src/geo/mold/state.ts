@@ -1,6 +1,7 @@
 // Parameters of the casting tooling.
 
-import { EAR_MAX_MM, EAR_MIN_MM, EAR_SEAT_MM, SLAB_MAX_MM, SLAB_MIN_MM, VENT_MAX_MM, VENT_MIN_MM, VENT_MM } from '../press';
+import { EAR_MAX_MM, EAR_MIN_MM, EAR_SEAT_MM, SLAB_MAX_MM, SLAB_MIN_MM, VENT_MAX_MM, VENT_MIN_MM, VENT_MM, VENT_PLACES } from '../press';
+import type { VentPlace } from '../press';
 import { THREAD_FIT_MAX_MM, THREAD_FIT_MIN_MM, THREAD_FIT_MM } from '../thread';
 
 export interface MoldState {
@@ -24,6 +25,8 @@ export interface MoldState {
   punchRoundPct: number;
   /** diameter of the slump vents — in the mold's bottom and along the punch's axis, mm */
   ventMm: number;
+  /** which of them there are: along the punch's axis (top), in the mold's bottom, both */
+  ventAt: VentPlace;
   /** screw clamps on the slump mold: lugs with threaded holes beside the ears, tabs of the punch with plain ones */
   screws: boolean;
   /** the screws in the same file — they are reusable, printed once; only with the thread */
@@ -70,7 +73,8 @@ export const TILE_CUT_PCT_MAX = 90;
 /** The skirt's fit: tighter does not go on, looser wobbles (0.3 did). */
 export const TILE_FIT_MIN_MM = 0.1;
 export const TILE_FIT_MAX_MM = 0.6;
-export { EAR_MAX_MM, EAR_MIN_MM, SLAB_MAX_MM, SLAB_MIN_MM, VENT_MAX_MM, VENT_MIN_MM, THREAD_FIT_MAX_MM, THREAD_FIT_MIN_MM };
+export { EAR_MAX_MM, EAR_MIN_MM, SLAB_MAX_MM, SLAB_MIN_MM, VENT_MAX_MM, VENT_MIN_MM, VENT_PLACES, THREAD_FIT_MAX_MM, THREAD_FIT_MIN_MM };
+export type { VentPlace };
 
 export function defaultMold(): MoldState {
   return {
@@ -84,6 +88,7 @@ export function defaultMold(): MoldState {
     earMm: EAR_SEAT_MM,
     punchRoundPct: 100,
     ventMm: VENT_MM,
+    ventAt: 'both',
     screws: false,
     printScrews: false,
     printStops: false,
@@ -93,7 +98,7 @@ export function defaultMold(): MoldState {
     tileLandMm: 6,
     tileCut: false,
     tileCutPct: 50,
-    tileFitMm: 0.2,
+    tileFitMm: 0.1,
     tileKey: true,
     splitLandMm: 12,
   };
@@ -121,6 +126,7 @@ export function sanitizeMold(raw: unknown): MoldState {
     earMm: clamp(num(source.earMm, fallback.earMm), EAR_MIN_MM, EAR_MAX_MM),
     punchRoundPct: clamp(num(source.punchRoundPct, fallback.punchRoundPct), 0, 100),
     ventMm: clamp(num(source.ventMm, fallback.ventMm), VENT_MIN_MM, VENT_MAX_MM),
+    ventAt: VENT_PLACES.find((place) => place === source.ventAt) ?? fallback.ventAt,
     screws: typeof source.screws === 'boolean' ? source.screws : fallback.screws,
     printScrews,
     // a record from before the stops had a box of their own printed them with the screws

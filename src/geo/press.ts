@@ -70,13 +70,19 @@ const CHEEK_MM = 5;
 const CHEEK_BELOW_RIM_MM = 1.5;
 /**
  * Default diameter of the vents — in the bottom of the mold and along the
- * axis of the punch, mm ("Vents" slider). PLA, unlike plaster, does not
+ * axis of the punch, mm ("Vent size" slider). PLA, unlike plaster, does not
  * drink water: without vents the air is locked under the slab while
  * pressing, and on lifting it holds the slab by suction.
  */
 export const VENT_MM = 2.5;
 export const VENT_MIN_MM = 1;
 export const VENT_MAX_MM = 8;
+/**
+ * Where the vents are: along the punch's axis (top), in the mold's bottom
+ * (bottom), or both. Never none: the air under the slab must go somewhere.
+ */
+export const VENT_PLACES = ['top', 'bottom', 'both'] as const;
+export type VentPlace = (typeof VENT_PLACES)[number];
 export const EAR_MIN_MM = 4;
 export const EAR_MAX_MM = 12;
 /**
@@ -115,6 +121,8 @@ export interface PressOptions {
   earMm: number;
   /** diameter of the vents, mm */
   ventMm: number;
+  /** which of them there are: the punch's, the mold's, both */
+  ventAt: VentPlace;
   /** rounding of the punch's bottom, % of the largest */
   roundPct: number;
   /** screw clamps: lugs on the mold, tabs on the punch beside the ears (geo/thread.ts) */
@@ -232,7 +240,7 @@ export interface SlumpFit {
   outerMaxMm: number;
   /** outer edge of the mold's top — its upper outer ring, mm */
   topOuterMm: number;
-  /** diameter of the vent in the mold's bottom; the punch has the same one, mm */
+  /** diameter of the vents, as the mold's bottom allows: its own (unless `ventAt` is 'top') and the punch's, mm */
   ventMm: number;
   ear: EarFit;
   /** the outer silhouette of the mold without ears and grooves, from the table up */
@@ -324,6 +332,8 @@ export function buildSlumpShell(source: PressSource, options: PressOptions): Slu
   const outerMaxMm = rings.reduce((max, ring) => Math.max(max, ring.r), 0);
   // a vent no wider than a third of the bottom: the bottom must stay a bottom
   const vent = clamp(options.ventMm, 0.5, radiusAt(0) * 0.66);
+  // the vents in the punch only: the bottom is closed, and no grooves lead from it
+  const hole = options.ventAt === 'top' ? 0 : vent;
   const slab = slabThickness(options.slabMm, heightMm);
   const fitOf = (ears: SlumpEars): SlumpFit => ({
     rimMm: radiusAt(1),
@@ -353,13 +363,13 @@ export function buildSlumpShell(source: PressSource, options: PressOptions): Slu
       positions[k + 2] = z;
     }
   }
-  const grooves = ventGrooves(vent, shellMm);
+  const grooves = hole > 0 ? ventGrooves(hole, shellMm) : null;
   if (grooves) liftGrooveExits(positions, nu, nv, grooves);
   const outer: Grid = { nu, nv, positions };
   // the floor of the cavity is the bottom of the piece: a mark recessed into
   // it stands out here, and the slab takes it back recessed
   const floor: CapSpec = source.floorAt ? { dense: [{ from: 0, to: Infinity, stepMm: FLOOR_CELL_MM }], heightAt: source.floorAt } : {};
-  const shell = assembleHollowMesh(outer, inner.positions, vent, {
+  const shell = assembleHollowMesh(outer, inner.positions, hole, {
     outer: grooves
       ? {
           planeZ: -shellMm,
@@ -936,6 +946,11 @@ function fromVent(points: RZ[], ventMm: number): RZ[] {
   return points;
 }
 
+/** Radius of the vent along the punch's axis, mm; 0 — the vents are in the mold only, the punch is closed. */
+function punchVent(options: PressOptions, fit: SlumpFit): number {
+  return options.ventAt === 'bottom' ? 0 : fit.ventMm / 2;
+}
+
 /**
  * The punch's axial section in the mold's frame, before the shrinkage: the
  * working surface from the vent (or the edge of the rounded bottom) up, the
@@ -946,7 +961,7 @@ export function punchSection(source: PressSource, options: PressOptions, fit: Sl
   const { heightMm, radiusAt } = source;
   const { shellMm, roundPct } = options;
   const { slabMm, flangeZ } = punchLayout(source, options, fit);
-  const vent = fit.ventMm / 2;
+  const vent = punchVent(options, fit);
 
   // The working surface in the piece's frame, without a cap at the rim: for
   // a flared rim its end is above the mold's rim, and an arc goes from there round the rim.
@@ -998,8 +1013,11 @@ export function punchSection(source: PressSource, options: PressOptions, fit: Sl
  * down to the ear in the legs' sectors, in towards the mold's top between
  * them, so the flange is wide only over the legs. The punch is hollow, a
  * shell as thick as the mold's, with a vent along the axis — the contour
- * never touches the axis, the body is a torus. Printed flange down — turned
- * over, not mirrored (`turnOver`); grown by the shrinkage, as the mold is.
+ * never touches the axis, the body is a torus; with the vents in the mold
+ * only it is closed there, the contour runs down the axis from the inner
+ * shell's floor to the working one (`lathe`'s poles). Printed flange down
+ * — turned over, not mirrored (`turnOver`); grown by the shrinkage, as the
+ * mold is.
  */
 export function buildPunch(source: PressSource, options: PressOptions, fit: SlumpFit): SurfaceMesh {
   const { nu } = source.grid;
@@ -1008,7 +1026,7 @@ export function buildPunch(source: PressSource, options: PressOptions, fit: Slum
   const { slabMm, lipInMm, lipZ, flangeMm, flangeZ, legReach: reach } = layout;
   const { ear } = fit;
   const flangeTop = flangeZ + layout.flangeT;
-  const vent = fit.ventMm / 2;
+  const vent = punchVent(options, fit);
   const floorZ = options.shellMm + slabMm;
 
   const { surface, arc, inner } = punchSection(source, options, fit);
@@ -1037,7 +1055,7 @@ export function buildPunch(source: PressSource, options: PressOptions, fit: Slum
     },
   });
   const contour: LathePoint[] = [
-    // the vent below; the floor of the working surface, if the rounding left one
+    // the vent below (or the axis); the floor of the working surface, if the rounding left one
     ...(surface[0].r > vent ? [{ r: vent, z: floorZ }] : []),
     ...surface,
     ...arc,
@@ -1049,7 +1067,7 @@ export function buildPunch(source: PressSource, options: PressOptions, fit: Slum
     // the flange's edge — also the outer face of a leg
     flangePoint(flangeMm, flangeTop, 4, 0),
     { r: shellTop.r, z: flangeTop },
-    // the inner shell top-down to the vent
+    // the inner shell top-down to the vent (or the axis)
     ...inner.toReversed(),
   ];
   const raw = lathe(contour, nu);

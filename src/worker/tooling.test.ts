@@ -253,6 +253,21 @@ describe('slumpTooling with screws', () => {
     }
   });
 
+  it('the vents in the punch only or in the mold only: the other one closed, still taking its lugs or tabs', () => {
+    const source = meshSource(placeModel(fixture('cup'), defaultOrientation()), N, N);
+    for (const ventAt of ['top', 'bottom'] as const) {
+      const options = { ...pressOptions({ ...defaultMold(), ventAt }), screws: true };
+      const built = slumpTooling(csg, source, options, { exporting: true, printScrews: false, printStops: false });
+      const scope = new CsgScope();
+      // a hole for each clamp, and one along the axis where there is a vent
+      expect(solidOf(scope, built.mold).genus(), ventAt).toBe(3 + (ventAt === 'top' ? 0 : 1));
+      expect(solidOf(scope, built.punch).genus(), ventAt).toBe(3 + (ventAt === 'bottom' ? 0 : 1));
+      expect(bodies(built.mold), ventAt).toBe(1);
+      expect(bodies(built.punch), ventAt).toBe(1);
+      scope.dispose();
+    }
+  });
+
   it.each([THREAD_FIT_MM, THREAD_FIT_MAX_MM])(
     'the threaded hole in a lug (fit %s mm) and the plain one in the tab are on one axis; the thread bites',
     (fitMm) => {
