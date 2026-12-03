@@ -134,8 +134,14 @@ export const en = {
   'ctl.ear.hint': 'seat of a mold ear for the punch leg, mm: the ears and legs reach this much further',
   'ctl.round': 'Round bottom',
   'ctl.round.hint': 'the punch bottom, %: 100 — a cap from the axis, nearly a hemisphere for a bowl; 0 — a flat floor',
-  'ctl.vent': 'Vents',
-  'ctl.vent.hint': 'holes in the mold bottom and along the punch axis, mm: they let air out and break the suction',
+  'ctl.ventAt': 'Vents',
+  'ctl.ventAt.hint':
+    'holes that let the air out from under the slab and break the suction: along the punch axis (top), in the mold bottom with grooves under it (bottom), or both',
+  'ctl.ventAt.top': 'top, in the punch',
+  'ctl.ventAt.bottom': 'bottom, in the mold',
+  'ctl.ventAt.both': 'both',
+  'ctl.vent': 'Vent size, mm',
+  'ctl.vent.hint': 'diameter of each vent there is, mm',
   'ctl.screws': 'Screw clamps',
   'ctl.screws.hint':
     'lugs on the mold beside the ears and tabs with holes on the punch beside the legs: pull the punch down with screws, steel bolts or a G-clamp on the flat landing under a lug instead of a press, push it off with screws turned in from below',

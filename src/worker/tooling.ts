@@ -201,6 +201,7 @@ export function pressOptions(mold: MoldState): PressOptions {
     slabMm: mold.slabMm,
     earMm: mold.earMm,
     ventMm: mold.ventMm,
+    ventAt: mold.ventAt,
     roundPct: mold.punchRoundPct,
     screws: mold.screws,
     fitMm: mold.threadFitMm,

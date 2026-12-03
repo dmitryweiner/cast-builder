@@ -30,8 +30,6 @@ import {
   SLAB_MAX_MM,
   SLAB_MIN_MM,
   SPARE_MAX_MM,
-  VENT_MAX_MM,
-  VENT_MIN_MM,
 } from './geo/mold/state';
 import type { Key, Locale } from './i18n';
 import { detectLocale, direction, isKey, LOCALES, lowerFirst, messages, setLocale, staticText, t, tDynamic, tm } from './i18n';
@@ -65,7 +63,7 @@ import { setupSheet } from 'maker-kit/ui/sheet';
 import { screwControls, screwParams, stopParams } from './ui/screws';
 import { bedControls, inOneFile } from './ui/bed';
 import { messageLines } from './ui/messages';
-import { allowedCatch, catchNote, pressKind, splitControls, splitLand, tileCutControls, tileLand } from './ui/press';
+import { allowedCatch, catchNote, pressKind, splitControls, splitLand, tileCutControls, tileLand, ventControls } from './ui/press';
 import { createViewer } from 'maker-kit/3d/viewer';
 import { toolingMaterial } from './render/look';
 import { createThumb } from './render/thumb';
@@ -275,7 +273,7 @@ export function startApp({ storage = null, languages = [] }: AppOptions = {}): v
     range('slab', 'ctl.slab', 'ctl.slab.hint', SLAB_MIN_MM, Math.min(SLAB_MAX_MM, 20), 0.1, 'slabMm', ['slump']),
     range('ear', 'ctl.ear', 'ctl.ear.hint', EAR_MIN_MM, EAR_MAX_MM, 0.5, 'earMm', ['slump']),
     range('round', 'ctl.round', 'ctl.round.hint', 0, 100, 5, 'punchRoundPct', ['slump']),
-    range('vent', 'ctl.vent', 'ctl.vent.hint', VENT_MIN_MM, VENT_MAX_MM, 0.5, 'ventMm', ['slump']),
+    ...ventControls,
     ...screwControls,
     {
       kind: 'select',

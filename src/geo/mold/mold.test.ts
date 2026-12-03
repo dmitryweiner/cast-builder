@@ -28,6 +28,7 @@ import {
   TILE_CUT_PCT_MIN,
   TILE_FIT_MAX_MM,
   TILE_FIT_MIN_MM,
+  VENT_PLACES,
 } from './state';
 import { THREAD_FIT_MAX_MM, THREAD_FIT_MIN_MM, THREAD_FIT_MM } from '../thread';
 import { undersideVoid } from './underside';
@@ -407,6 +408,16 @@ describe('sanitizeMold', () => {
     expect(sanitizeMold({ screws: 1, printScrews: 'true' })).toMatchObject({ screws: false, printScrews: false });
   });
 
+  it('the slump vents are in the punch, the mold or both — both by default; anything else is both', () => {
+    expect(VENT_PLACES).toEqual(['top', 'bottom', 'both']);
+    expect(defaultMold().ventAt).toBe('both');
+    for (const ventAt of VENT_PLACES) expect(sanitizeMold({ ventAt }).ventAt).toBe(ventAt);
+    expect(sanitizeMold({ ventAt: 'none' }).ventAt).toBe('both');
+    expect(sanitizeMold({ ventAt: 1 }).ventAt).toBe('both');
+    const once = sanitizeMold({ ventAt: 'top' });
+    expect(sanitizeMold(once)).toEqual(once);
+  });
+
   it('the stops are printed on their own; a record without them takes the screws’ choice', () => {
     expect(defaultMold().printStops).toBe(false);
     expect(sanitizeMold({ printScrews: false, printStops: true })).toMatchObject({ printScrews: false, printStops: true });
@@ -456,12 +467,12 @@ describe('sanitizeMold', () => {
     expect(sanitizeMold(once)).toEqual(once);
   });
 
-  it('the skirt of a tile mold cut in two fits by 0.2 mm by default, clamped to 0.1–0.6', () => {
-    expect(defaultMold().tileFitMm).toBe(0.2);
+  it('the skirt of a tile mold cut in two fits by 0.1 mm by default, clamped to 0.1–0.6', () => {
+    expect(defaultMold().tileFitMm).toBe(0.1);
     expect(sanitizeMold({ tileFitMm: 0.35 }).tileFitMm).toBe(0.35);
     expect(sanitizeMold({ tileFitMm: 0 }).tileFitMm).toBe(TILE_FIT_MIN_MM);
     expect(sanitizeMold({ tileFitMm: 2 }).tileFitMm).toBe(TILE_FIT_MAX_MM);
-    expect(sanitizeMold({ tileFitMm: 'loose' }).tileFitMm).toBe(0.2);
+    expect(sanitizeMold({ tileFitMm: 'loose' }).tileFitMm).toBe(0.1);
     const once = sanitizeMold({ tileFitMm: 9 });
     expect(sanitizeMold(once)).toEqual(once);
   });

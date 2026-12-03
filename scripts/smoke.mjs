@@ -154,6 +154,8 @@ await app.run(
       check((await page.locator('#bedNote').textContent()).startsWith('On the bed'), 'no footprint of the slump mold');
       check(!(await page.locator('#mouthCard').isVisible()), 'the mouth card is shown for the slump mold');
       check(await page.locator('#mold_slab').isVisible(), 'no slab slider in the slump mode');
+      check((await page.locator('#mold_ventAt').inputValue()) === 'both', 'the vents are not in both parts by default');
+      check(await page.locator('#mold_vent').isVisible(), 'no size of the vents');
       check(!(await page.locator('#mold_plaster').isVisible()), 'the plaster slider in the slump mode');
       await context.close();
     });
@@ -418,7 +420,7 @@ await app.run(
       const listed = await parts(page, 2);
       check(listed[0].startsWith('Tile mold: base') && listed[1].startsWith('Tile mold: frame'), `cut: ${listed.join(' | ')}`);
       check((await page.locator('#mold_tileCutPct').inputValue()) === '50', 'the cut is not at the middle');
-      check((await page.locator('#mold_tileFit').inputValue()) === '0.2', 'the skirt does not fit by 0.2 mm');
+      check((await page.locator('#mold_tileFit').inputValue()) === '0.1', 'the skirt does not fit by 0.1 mm');
       check(await page.locator('#mold_tileKey').isChecked(), 'no key by default');
       check((await page.locator('#bedCard').isVisible()) && !(await page.locator('#bed_place').isVisible()), 'no file choice');
       const downloads = [];

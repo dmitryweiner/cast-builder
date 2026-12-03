@@ -58,6 +58,30 @@ describe('press controls', () => {
     expect(shown('mold_press')).toBe(false);
   });
 
+  it('the vents of the slump mold: in the punch, the mold or both, both by default; one size for whichever there are', () => {
+    render();
+    const where = node('mold_ventAt', HTMLSelectElement);
+    expect([...where.options].map((option) => option.value)).toEqual(['top', 'bottom', 'both']);
+    expect(where.value).toBe('both');
+    for (const ventAt of ['top', 'bottom', 'both']) {
+      where.value = ventAt;
+      where.dispatchEvent(new Event('change'));
+      expect(state.mold.ventAt).toBe(ventAt);
+      expect(shown('mold_vent'), ventAt).toBe(true);
+    }
+    where.value = 'top';
+    where.dispatchEvent(new Event('change'));
+    const size = node('mold_vent', HTMLInputElement);
+    size.value = '4';
+    size.dispatchEvent(new Event('input'));
+    expect(state.mold).toMatchObject({ ventAt: 'top', ventMm: 4 });
+    for (const mode of ['tile', 'split'] as const) {
+      state = { ...state, mode };
+      render();
+      expect([shown('mold_ventAt'), shown('mold_vent')], mode).toEqual([false, false]);
+    }
+  });
+
   it('the allowed undercut: in the tile and the split modes, not in the slump mold', () => {
     render();
     expect(shown('mold_allowedCatch')).toBe(false);
@@ -114,7 +138,7 @@ describe('press controls', () => {
     expect(state.mold).toMatchObject({ tileCut: true, tileCutPct: 30 });
     expect(shown('mold_tileFit')).toBe(true);
     const fit = node('mold_tileFit', HTMLInputElement);
-    expect(fit.value).toBe('0.2');
+    expect(fit.value).toBe('0.1');
     fit.value = '0.35';
     fit.dispatchEvent(new Event('input'));
     expect(state.mold.tileFitMm).toBe(0.35);

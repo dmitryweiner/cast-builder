@@ -20,6 +20,7 @@ import {
   screwLayout,
   slabThickness,
   VENT_MM,
+  VENT_PLACES,
 } from './press';
 import { defaultOrientation, placeModel } from './model';
 import { meshSource } from './revolve';
@@ -46,6 +47,7 @@ const options = (over: Partial<PressOptions> = {}): PressOptions => ({
   slabMm: 5,
   earMm: EAR_SEAT_MM,
   ventMm: VENT_MM,
+  ventAt: 'both',
   roundPct: 0,
   screws: false,
   fitMm: THREAD_FIT_MM,
@@ -543,6 +545,57 @@ describe('punch', () => {
         // centres of the hole's wall faces are a little inside the circle (a chord)
         expect(minCentroid(mesh), `⌀${vent}`).toBeGreaterThan((vent / 2) * 0.95);
         expect(minCentroid(mesh), `⌀${vent}`).toBeLessThan(vent / 2);
+      }
+    }
+  });
+
+  it('the vents where asked: the punch closed on its axis without the top one, the mold without the bottom one', () => {
+    const source = sourceOf('bowl');
+    /** Faces over a point just off the axis: 0 — a vent there, 2 — a closed bottom (its two faces). */
+    const overAxis = (mesh: { positions: Float32Array; indices: Uint32Array }): number => {
+      const px = 0.011;
+      const py = 0.007;
+      let hits = 0;
+      for (let t = 0; t < mesh.indices.length; t += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => mesh.indices[t + k] * 3);
+        const side = (p: number, q: number): number =>
+          (mesh.positions[q] - mesh.positions[p]) * (py - mesh.positions[p + 1]) -
+          (mesh.positions[q + 1] - mesh.positions[p + 1]) * (px - mesh.positions[p]);
+        const s = [side(a, b), side(b, c), side(c, a)];
+        if (s.every((x) => x > 0) || s.every((x) => x < 0)) hits++;
+      }
+      return hits;
+    };
+    /** Vertices of the sole lifted off the table: the grooves and where they come out. */
+    const lifted = (mesh: { positions: Float32Array }): number => {
+      let count = 0;
+      for (let i = 2; i < mesh.positions.length; i += 3) if (mesh.positions[i] > 0.01 && mesh.positions[i] < 0.3) count++;
+      return count;
+    };
+    const { fit } = buildSlumpShell(source, options());
+    const ventedHeight = new Map(
+      [0, 100].map((roundPct) => [roundPct, validateMesh(buildPunch(source, options({ roundPct }), fit)).extents[2]]),
+    );
+    for (const ventAt of VENT_PLACES) {
+      const top = ventAt !== 'bottom';
+      const bottom = ventAt !== 'top';
+      const slump = buildSlumpShell(source, options({ ventAt }));
+      const report = validateMesh(slump.mesh);
+      expect(report.watertight, ventAt).toBe(true);
+      expect(report.degenerateTriangles, ventAt).toBe(0);
+      expect(overAxis(slump.mesh), ventAt).toBe(bottom ? 0 : 2);
+      // the grooves lead the air from the mold's vent: none without it
+      expect(lifted(slump.mesh) > 0, ventAt).toBe(bottom);
+      for (const roundPct of [0, 100]) {
+        const punch = buildPunch(source, options({ ventAt, roundPct }), slump.fit);
+        const label = `${ventAt}, round ${roundPct}`;
+        const punchReport = validateMesh(punch);
+        expect(punchReport.watertight, label).toBe(true);
+        expect(punchReport.degenerateTriangles, label).toBe(0);
+        expect(signedVolume(punch.positions, punch.indices), label).toBeGreaterThan(0);
+        expect(overAxis(punch), label).toBe(top ? 0 : 2);
+        // closed or not, its bottom keeps the slab: as low as the vented one (a rounded cap a hair lower at the axis)
+        expect(punchReport.extents[2], label).toBeCloseTo(ventedHeight.get(roundPct) ?? 0, 1);
       }
     }
   });

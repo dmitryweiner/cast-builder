@@ -146,4 +146,6 @@ base; it covers the upper half of the base now (the keychain: 2.7 mm of
 skirt instead of 4.4, 2.7 mm of the base bare).
 
 Left for a test print: whether 0.2 mm of fit is right for the skirt, and
-whether the base comes off the face cleanly before the frame.
+whether the base comes off the face cleanly before the frame. The default
+fit is 0.1 mm since 2026-12-03, asked for by the user; 0.1 is the slider's
+minimum too.

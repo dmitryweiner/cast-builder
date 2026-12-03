@@ -154,22 +154,27 @@ count.
 Under the mold's rim are three **ears** with slots, the punch has three
 short hooked **legs**: the lip of a leg holds the ear from outside and
 centres the punch, the sole lands on the ear and sets the slab's thickness.
-**Vents** in the mold's bottom and along the punch's axis let air out; three
-grooves under the mold keep the table from closing its vent.
+**Vents** let the air out from under the slab and break the suction when
+the punch is lifted: along the punch's axis (**top**), in the mold's bottom
+(**bottom**) or both. The mold's vent comes with three grooves under the
+mold that keep the table from closing it; with the vent in the punch only,
+the mold's bottom is closed and has no grooves. One **Vent size** is the
+diameter of whichever there are.
 
-| Parameter    | Range     | Default | What it does                                                                                          |
-| ------------ | --------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| Shrinkage    | 0–30 %    | 12      | both parts grow by it                                                                                 |
-| Wall         | 1.2–12 mm | 3       | shell of the mold and the punch                                                                       |
-| Slab         | 0.8–20 mm | 6       | thickness of the clay slab — the wall of the piece; at most 0.4 of the height                         |
-| Ears         | 4–12 mm   | 8       | the seat of an ear for a leg                                                                          |
-| Round bottom | 0–100 %   | 100     | the punch's bottom: 100 — a cap from the axis, 0 — a flat floor; the slab is nowhere thinner than set |
-| Vents        | 1–8 mm    | 2.5     | the holes in the mold and the punch                                                                   |
-| Detail       | 128–384   | 192     | the grid of the exported mold; the preview uses 128                                                   |
-| Screw clamps | on / off  | off     | lugs on the mold beside the ears, tabs with holes on the punch beside the legs                        |
-| Thread       | on / off  | on      | the lugs' holes threaded for the printed screws; off — plain, for steel bolts (only with the clamps)  |
-| Print screws | on / off  | off     | three screws in the same STL (only with the clamps and the thread)                                    |
-| Print stops  | on / off  | off     | three stops in the same STL (only with the clamps)                                                    |
+| Parameter    | Range               | Default | What it does                                                                                          |
+| ------------ | ------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| Shrinkage    | 0–30 %              | 12      | both parts grow by it                                                                                 |
+| Wall         | 1.2–12 mm           | 3       | shell of the mold and the punch                                                                       |
+| Slab         | 0.8–20 mm           | 6       | thickness of the clay slab — the wall of the piece; at most 0.4 of the height                         |
+| Ears         | 4–12 mm             | 8       | the seat of an ear for a leg                                                                          |
+| Round bottom | 0–100 %             | 100     | the punch's bottom: 100 — a cap from the axis, 0 — a flat floor; the slab is nowhere thinner than set |
+| Vents        | top / bottom / both | both    | along the punch's axis, in the mold's bottom (with its grooves), or both                              |
+| Vent size    | 1–8 mm              | 2.5     | the diameter of whichever vents there are                                                             |
+| Detail       | 128–384             | 192     | the grid of the exported mold; the preview uses 128                                                   |
+| Screw clamps | on / off            | off     | lugs on the mold beside the ears, tabs with holes on the punch beside the legs                        |
+| Thread       | on / off            | on      | the lugs' holes threaded for the printed screws; off — plain, for steel bolts (only with the clamps)  |
+| Print screws | on / off            | off     | three screws in the same STL (only with the clamps and the thread)                                    |
+| Print stops  | on / off            | off     | three stops in the same STL (only with the clamps)                                                    |
 
 How to work: lay the slab on the mold and press it in by hand; cut the
 overhang to under a centimetre; lower the punch until its legs stop on the
@@ -313,7 +318,7 @@ file when **On the bed** asks for it.
 | Land             | 2–30 mm    | 6       | the flat rim a scraper rides on        |
 | Cut in two       | on / off   | off     | a base and a frame with a skirt        |
 | Cut at           | 10–90 %    | 50      | the cut, % of the cavity's depth       |
-| Skirt fit        | 0.1–0.6 mm | 0.2     | the gap between the skirt and the base |
+| Skirt fit        | 0.1–0.6 mm | 0.1     | the gap between the skirt and the base |
 | Key              | on / off   | on      | a lobe on the outline: one way only    |
 
 ## Split mold
